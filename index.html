@@ -7,7 +7,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#0a0a0a">
     <title>Pizzica Master</title>
-    <link rel="stylesheet" href="style.css?v=2212">
+    <link rel="stylesheet" href="style.css?v=2300">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-192.png">
@@ -209,10 +209,24 @@
         <button id="btn-restart">RICOMINCIA</button>
     </div>
 
+    <!-- ============================================
+         V23: INTERMEZZO fra un livello e il successivo — due righe che danno voglia di
+         continuare (elenco INTERMEZZI in game.js); un tocco per passare oltre
+         ============================================ -->
+    <div id="interlude" style="display: none;" role="dialog" aria-live="polite">
+        <div id="interlude-box">
+            <div id="interlude-dancers" aria-hidden="true"></div>
+            <div id="interlude-level"></div>
+            <p id="interlude-text"></p>
+            <div id="interlude-progress"><div id="interlude-bar"></div></div>
+            <div id="interlude-hint">tocca per continuare</div>
+        </div>
+    </div>
+
     <!-- Fireworks pour victoire -->
     <div id="fireworks-container"></div>
 
 
-    <script src="game.js?v=2212"></script>
+    <script src="game.js?v=2300"></script>
 </body>
 </html>

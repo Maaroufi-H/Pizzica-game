@@ -40,7 +40,17 @@ const CONFIG = {
     DIVERGENCE_PAUSE: 2000,
     // V10: le nombre de carreaux depend du livello (2/3/4) — voir LEVELS
     TILE_COUNT: 4,
-    MAX_LEVEL: 15
+    MAX_LEVEL: 15,
+    // V23: la sequence tiree ne depasse plus la duree cible du niveau de plus de 2,5 s (avant:
+    // jusqu'a +8,8 s — un livello 1 « 8 s » pouvait durer 17 s, plus longtemps qu'un livello 4)
+    MAX_OVERSHOOT: 2500,
+    // V23: intermezzo entre deux niveaux — temps de lecture = base + par mot, borne
+    INTERLUDE_BASE: 2500,
+    INTERLUDE_PER_WORD: 330,
+    INTERLUDE_MIN: 6000,
+    INTERLUDE_MAX: 14000,
+    // V23: « Ripeti l'errore » ramene d'abord les deux couples a leur point de depart
+    REWIND_DURATION: 600
 };
 
 // ============================================
@@ -80,10 +90,34 @@ const TUTORIAL_PAGES = [
       text: 'La ballerina parte da un <b>incrocio</b> (cerchio + linea). Prima fa la <b>piroetta</b> ✦, poi un <b>quarto di giro</b> sul cerchio in senso orario, girando su se stessa. <br><b>Lo stesso passo si può fare all\'indietro</b> (antiorario): lo vedi subito dopo la piroetta. Ogni quarto di giro è <b>un movimento della sequenza</b>.' },
     { title: 'Il mezzo giro', sequence: ['HUB_FAR', 'ROTATION_FORWARD', 'HUB_FAR', 'ROTATION_BACKWARD', 'HUB_FAR'],
       text: 'Dopo la piroetta ✦ la ballerina percorre <b>mezzo cerchio</b> in senso orario (scia di stelle). <br>Anche il mezzo giro si può fare <b>all\'indietro</b> (antiorario): eccolo dopo la piroetta. Mezzo giro = <b>un movimento</b>, diverso dal quarto.' },
-    { title: 'Le avanzate', sequence: ['HUB_FAR', 'TRANSLATE_FORWARD', 'CROSS_SPIN_ALTERNATE', 'TRANSLATE_BACKWARD', 'HUB_FAR', 'QUARTER_CW', 'HUB_FAR', 'TRANSLATE_FORWARD', 'CROSS_SPIN_ALTERNATE', 'TRANSLATE_BACKWARD', 'HUB_FAR'],
+    { title: 'Le avanzate', sequence: ['HUB_FAR', 'TRANSLATE_FORWARD', 'CROSS_SPIN_ALTERNATE', 'TRANSLATE_BACKWARD', 'HUB_FAR', 'QUARTER_CW', 'HUB_FAR', 'TRANSLATE_FORWARD', 'CROSS_SPIN_ALTERNATE', 'TRANSLATE_BACKWARD', 'HUB_FAR', 'QUARTER_CCW', 'HUB_FAR'],   // V23: un quarto indietro riporta al punto di partenza (prima ogni giro della boucle partiva ruotato di 90°: la «verticale» del testo diventava orizzontale)
       text: 'Dall\'incrocio sul cerchio la ballerina <b>avanza verso il centro</b> lungo la linea <b>verticale</b>; al centro (incrocio delle due linee) fa la piroetta ✦ e poi <b>torna indietro</b>: il ritorno è obbligatorio. <br>Dopo un quarto di giro la stessa avanzata avviene in <b>orizzontale</b>. Avanzata e ritorno sono <b>due movimenti</b>.' },
     { title: 'La piroetta magica', sequence: ['HUB_FAR', 'HUB_FAR', 'HUB_FAR'],
       text: 'A <b>ogni incrocio</b> (fra due linee, o fra cerchio e linea) la ballerina fa <b>una</b> piroetta su se stessa ✦ prima del passo successivo. Non è mai un tempo morto: è <b>sempre un movimento della sequenza</b>, come tutti gli altri. <b>Contala!</b> <br>La <b>tipologia di danza</b> che vedi (i passi delle gambe e delle braccia) <b>non conta</b> nel calcolo.' }
+];
+
+// ============================================
+// V23: INTERMEZZI — le due righe mostrate dopo ogni livello superato, prima del successivo.
+// UN solo elenco, facile da cambiare: la riga n (da 1 a 15) appare quando si supera il
+// livello n; l'ultima, dopo il 15°, saluta chi ha finito. Due frasi al massimo.
+// I fatti citati sono verificati (fonti in docs/INTERMEZZI.md); il resto sono immagini.
+// ============================================
+const INTERMEZZI = [
+    /*  1 */ 'Il tamburello ha dato il primo colpo e la ronda ti ha fatto posto. Resta nel cerchio: la notte è appena cominciata.',
+    /*  2 */ 'Sei nel Salento, il tacco d\'Italia, fra l\'Adriatico e lo Ionio. Qui d\'estate la musica non va mai a dormire.',
+    /*  3 */ 'Un tempo bastava sventolare un fazzoletto per invitare qualcuno a ballare. Tu hai appena scelto la coppia giusta: il prossimo invito è per te.',
+    /*  4 */ 'Si credeva che la musica e la danza guarissero dal morso della taranta. A te, per andare avanti, basta la memoria.',
+    /*  5 */ 'Il primo giro di danze è tuo. Adesso nella ronda entra una coppia in più: tieni gli occhi su quella giusta.',
+    /*  6 */ 'Nelle notti d\'agosto le piazze si riempiono di luci e i tamburelli non si fermano più. Nemmeno tu, a quanto pare.',
+    /*  7 */ 'Ogni agosto la Notte della Taranta porta la pizzica di paese in paese, fino al grande concerto di Melpignano. Tu, intanto, sali di livello.',
+    /*  8 */ 'Da qui la ronda si riempie: quattro coppie, e giri che sembrano non finire mai. Conta ogni piroetta, come il tamburello conta i suoi colpi.',
+    /*  9 */ 'Avvicinarsi, incrociarsi, tornare indietro: nel cerchio ogni passo risponde a un altro passo. Tu li hai seguiti tutti.',
+    /* 10 */ 'A Torrepaduli, la notte di Ferragosto, la pizzica si fa scherma: due sfidanti duellano con le dita tese al posto dei coltelli. La tua sfida, invece, è tutta di memoria.',
+    /* 11 */ 'Fuori dal cerchio ci sono ulivi, muretti a secco e un vento che sa di mare. Dentro c\'è solo il ritmo: non perderlo adesso.',
+    /* 12 */ 'Il tamburello non accompagna: comanda. Finché batte, nessuno lascia la ronda.',
+    /* 13 */ 'Pochi arrivano fin qui, dove ogni passo pesa il doppio. Respira: ti restano due danze, quelle dei virtuosi.',
+    /* 14 */ 'A Galatina, il 29 giugno, i tarantati andavano alla cappella di San Paolo a chiedere la guarigione. Di quel rito oggi resta la festa: una danza che non smette di girare.',
+    /* 15 */ 'Hai ballato tutte e quindici le danze e la ronda ti saluta battendo le mani. Il cerchio però resta aperto: quando vuoi, si ricomincia.'
 ];
 
 // V10: nombre de carreaux du niveau courant
@@ -336,7 +370,16 @@ function generateRandomSequence(targetDurationMs) {
 function generateSequenceForLevel(level) {
     HARD_MOVES = LEVELS[level].tiles >= 4;      // V22: Avanzato -> tre quarti di giro possibili
     const targetDuration = LEVELS[level].duration * 1000;
-    return generateRandomSequence(targetDuration);
+    // V23: on retire jusqu'a obtenir une sequence dont la duree REELLE ne depasse pas la cible de
+    // plus de MAX_OVERSHOOT (sinon la plus proche): la duree croit vraiment d'un niveau au suivant.
+    let best = null, bestOver = Infinity;
+    for (let i = 0; i < 80; i++) {
+        const seq = generateRandomSequence(targetDuration);
+        const over = sequenceDurationMs(seq) - targetDuration;
+        if (over <= CONFIG.MAX_OVERSHOOT) return seq;
+        if (over < bestOver) { best = seq; bestOver = over; }
+    }
+    return best;
 }
 
 // ============================================
@@ -582,6 +625,9 @@ class Couple {
     // figee a la creation rogne les danseurs (les carreaux suivent le viewport)
     remeasure() {
         if (!this.wheel || !this.wheel.isConnected) return;
+        // V23: un carreau cache mesure 0 x 0 -> on GARDE la geometrie (avant: repli sur 200 px,
+        // et au retour les pieds n'etaient plus sur le cercle); il sera re-mesure a l'affichage
+        if (!this.container.clientWidth || !this.container.clientHeight) return;
         this.computeGeometry();
         const closeStates = [STATE.D, STATE.E, STATE.G];
         this.radius = closeStates.includes(this.currentState)
@@ -1004,7 +1050,20 @@ class PizzicaGame {
             this.playHomeMusic();
             this.startScreen.style.display = 'none';
         });
-        document.addEventListener('visibilitychange', () => { if (!document.hidden && this.startScreen.style.display === 'none') this.playHomeMusic(); });
+        // V23: quand l'application passe a l'arriere-plan la musique se met en pause (avant, elle
+        // continuait de jouer telephone verrouille) et reprend au retour
+        this.pausedByHide = [];
+        document.addEventListener('visibilitychange', () => this.onVisibilityChange());
+        // V23: intermezzo entre deux niveaux (un toucher, Entree ou Espace pour passer)
+        this.interlude = document.getElementById('interlude');
+        this.interludeTimer = null; this.interludeDone = null; this.interludeMs = 0; this.interludeShownAt = 0;
+        this.countdownIntervals = [];
+        if (this.interlude) {
+            this.interlude.addEventListener('click', () => this.skipInterlude());
+            document.addEventListener('keydown', (e) => {
+                if (this.interludeDone && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) { e.preventDefault(); this.skipInterlude(); }
+            });
+        }
         // V22: tutorial con la sola ballerina
         this.tutorialScreen = document.getElementById('tutorial-screen');
         this.tutorialPage = 0; this.tutorialCouple = null; this.tutorialOpen = false;
@@ -1044,6 +1103,7 @@ class PizzicaGame {
             this.demoCouple,
             this.comparisonDemoCouple,
             this.comparisonUserCouple,
+            this.tutorialCouple,          // V23: il manquait (carreau du tutoriel fige apres une rotation d'ecran)
             ...this.couples
         ];
         all.forEach(c => { if (c) c.remeasure(); });
@@ -1108,20 +1168,53 @@ class PizzicaGame {
         return document.getElementById(levelConfig.audioId);
     }
 
+    // V23: lecture « sure » — rien ne demarre tant que la page est cachee (on s'en souvient pour
+    // le retour), et ce que le jeu arrete lui-meme ne repartira pas au retour.
+    safePlay(audio, onBlocked) {
+        if (!audio) return;
+        if (document.hidden) { if (!this.pausedByHide.includes(audio)) this.pausedByHide.push(audio); return; }
+        const p = audio.play();
+        if (p && p.catch) p.catch(() => { if (onBlocked) onBlocked(); });
+    }
+
+    forgetHidden(audio) {
+        this.pausedByHide = this.pausedByHide.filter(a => a !== audio);
+    }
+
+    onVisibilityChange() {
+        if (document.hidden) {
+            document.querySelectorAll('audio').forEach(a => {
+                if (!a.paused) { a.pause(); if (!this.pausedByHide.includes(a)) this.pausedByHide.push(a); }
+            });
+            // l'intermezzo attend le retour du joueur (il ne lance pas la demo dans son dos)
+            if (this.interludeDone && this.interludeTimer) { clearTimeout(this.interludeTimer); this.interludeTimer = null; }
+            return;
+        }
+        const back = this.pausedByHide; this.pausedByHide = [];
+        back.forEach(a => this.safePlay(a));
+        if (this.interludeDone && !this.interludeTimer) this.armInterlude();
+        // la musique d'accueil ne (re)part que sur le menu ou dans le tutoriel
+        const onMenu = this.tutorialOpen || this.homeScreen.style.display !== 'none';
+        if (this.startScreen.style.display === 'none' && onMenu && !back.length) this.playHomeMusic();
+    }
+
     playHomeMusic() {
         if (!this.homeMusic || this.isPlaying || this.gameScreen.style.display === 'flex') return;
         if (!this.homeMusic.paused) return;
         this.homeMusic.volume = 0.8;
-        this.homeMusic.play().catch(() => { /* prima del primo gesto: si riprova al tocco */ });
+        this.safePlay(this.homeMusic);          // prima del primo gesto: si riprova al tocco
     }
 
     stopHomeMusic() {
-        if (this.homeMusic && !this.homeMusic.paused) { this.homeMusic.pause(); this.homeMusic.currentTime = 0; }
+        if (!this.homeMusic) return;
+        this.forgetHidden(this.homeMusic);
+        if (!this.homeMusic.paused) { this.homeMusic.pause(); this.homeMusic.currentTime = 0; }
     }
 
     stopAllAudio() {
         // V22: 5 pistes a rotazione per i 15 livelli
         document.querySelectorAll('audio[id^="audio-level-"]').forEach(audio => {
+            this.forgetHidden(audio);
             audio.pause();
             audio.currentTime = 0;
         });
@@ -1133,12 +1226,13 @@ class PizzicaGame {
         this.currentAudio = this.getAudioForLevel(this.currentLevel);
         if (this.currentAudio) {
             this.currentAudio.currentTime = 0;
-            this.currentAudio.play().catch(() => console.log('Audio blocked'));
+            this.safePlay(this.currentAudio, () => console.log('Audio blocked'));
         }
     }
 
     pauseMusic() {
         if (this.currentAudio) {
+            this.forgetHidden(this.currentAudio);
             this.currentAudio.pause();
         }
     }
@@ -1225,9 +1319,15 @@ class PizzicaGame {
         // solo la ballerina
         this.tutorialCouple.manWrapper.style.display = 'none';
         this.tutorialCouple.applyDance('IDLE');
+        // V23: aux tours suivants la piroetta d'ouverture n'est pas rejouee (la sequence finit deja
+        // par une piroetta: deux de suite contredisaient la regle « une sola piroetta »)
+        let firstRound = true;
         const loop = () => {
             if (!this.tutorialOpen) return;
-            this.runSequence(this.tutorialCouple, p.sequence, 0, () => {
+            const s = p.sequence;
+            const seq = (!firstRound && s.length > 3 && s[0] === STATE.C && s[s.length - 1] === STATE.C) ? s.slice(1) : s;
+            firstRound = false;
+            this.runSequence(this.tutorialCouple, seq, 0, () => {
                 const t = setTimeout(loop, 400); this.sequenceTimeouts.push(t);
             });
         };
@@ -1241,6 +1341,7 @@ class PizzicaGame {
         this.tutorialCouple = null;
         this.tutorialScreen.style.display = 'none';
         this.homeScreen.style.display = 'flex';
+        this.remeasureAllCouples();      // V23: si l'ecran a tourne pendant le tutoriel, le carreau du menu se recale
     }
 
     // V22: il solo nome «hatem_admin» attiva la modalita' di debug (scelta owner: semplice)
@@ -1257,8 +1358,9 @@ class PizzicaGame {
     // salto del livello (solo admin): dalla demo o dalle tessere, direttamente alla vittoria
     adminSkip() {
         if (!this.isAdminPlayer() || !this.isPlaying) return;
-        this.cancelAllSequences();
+        this.cancelAllSequences();       // V23: arrete aussi le compte a rebours en cours (sinon l'ancienne chaine continuait)
         this.stopDemoTimer();
+        this.deactivateSpotlights();
         if (this.gameScreen.style.display !== 'flex') {
             this.demoOverlay.style.display = 'none';
             this.homeScreen.style.display = 'none';
@@ -1340,8 +1442,10 @@ class PizzicaGame {
         this.activateSpotlights();
         this.btnAdminSkip.style.display = this.isAdminPlayer() ? 'block' : 'none';
 
-        // Jouer la musique
-        this.playLevelMusic();
+        // Jouer la musique — V23: si l'intermezzo l'a deja lancee, elle continue sans repartir de zero
+        const primed = this.musicPrimed && this.currentAudio === this.getAudioForLevel(this.currentLevel);
+        this.musicPrimed = false;
+        if (!primed) this.playLevelMusic();
 
         // V12: la SCENE de depart est montee AVANT le countdown - le joueur
         // voit deja les danseurs en position initiale pendant le 3-2-1
@@ -1369,22 +1473,36 @@ class PizzicaGame {
     /** V12: countdown 3-2-1 mutualise (toujours par-dessus la scene en place) */
     runCountdown(onDone) {
         if (this.btnReplay) this.btnReplay.disabled = true;
+        this.startCountdown(() => {
+            if (this.btnReplay) this.btnReplay.disabled = false;
+            onDone();
+        });
+    }
+
+    /**
+     * V23: UN seul compte a rebours 3-2-1 pour tout le jeu (demo, tessere, confronto), annule par
+     * cancelAllSequences. Avant, chaque ecran lancait son propre intervalle que rien n'arretait:
+     * un « SALTA LIVELLO » ou un « Coraggio » pendant le compte laissait tourner l'ancienne chaine
+     * (demo fantome, GO! trop tot, tessere cliquables en pleine sequence, erreur JavaScript).
+     */
+    startCountdown(onDone) {
+        this.stopCountdowns();
         this.countdown.style.display = 'block';
         let count = 3;
         this.setCountdownNumber(count);
-
-        const countInterval = setInterval(() => {
+        const iv = setInterval(() => {
             count--;
-            if (count > 0) {
-                this.setCountdownNumber(count);
-            } else {
-                clearInterval(countInterval);
-                this.countdown.style.display = 'none';
-                if (this.btnReplay) this.btnReplay.disabled = false;
-                onDone();
-            }
+            if (count > 0) { this.setCountdownNumber(count); return; }
+            this.stopCountdowns();
+            onDone();
         }, 1000);
-        this.countdownInterval = countInterval;
+        this.countdownIntervals.push(iv);
+    }
+
+    stopCountdowns() {
+        (this.countdownIntervals || []).forEach(iv => clearInterval(iv));
+        this.countdownIntervals = [];
+        if (this.countdown) this.countdown.style.display = 'none';
     }
 
     startDemoSequence() {
@@ -1408,6 +1526,9 @@ class PizzicaGame {
 
         // V6 PRO: Annuler toutes sequences en cours avant de rejouer
         this.cancelAllSequences();
+        // V23: la minuterie de la lecture interrompue s'arrete (elle continuait de decompter
+        // pendant le 3-2-1 de la relecture)
+        if (this.demoTimerInterval) { clearInterval(this.demoTimerInterval); this.demoTimerInterval = null; }
 
         // V12: remettre les danseurs en position de depart AVANT le countdown
         this.demoCouple.reset();
@@ -1483,10 +1604,11 @@ class PizzicaGame {
     cancelAllSequences() {
         this.sequenceTimeouts.forEach(timeout => clearTimeout(timeout));
         this.sequenceTimeouts = [];
+        this.stopCountdowns();           // V23: le compte a rebours en cours fait partie de la sequence
         // V8: stopper aussi les timers internes des couples
         // (phase d'echange de pirouette G, emission d'etoiles)
         [this.previewCouple, this.demoCouple, this.comparisonDemoCouple,
-            this.comparisonUserCouple, ...(this.couples || [])].forEach(c => {
+            this.comparisonUserCouple, this.tutorialCouple, ...(this.couples || [])].forEach(c => {
             if (c) c.clearInternalTimers();
         });
     }
@@ -1528,21 +1650,7 @@ class PizzicaGame {
         // Creer la piste de danse
         this.createDanceFloor();
 
-        this.countdown.style.display = 'block';
-
-        let count = 3;
-        this.setCountdownNumber(count);
-
-        const countInterval = setInterval(() => {
-            count--;
-            if (count > 0) {
-                this.setCountdownNumber(count);
-            } else {
-                clearInterval(countInterval);
-                this.countdown.style.display = 'none';
-                this.startGame();
-            }
-        }, 1000);
+        this.startCountdown(() => this.startGame());
     }
 
     // ========================================
@@ -1970,6 +2078,7 @@ class PizzicaGame {
     handleTileClick(tileId) {
         if (!this.isGameActive) return;
         this.btnAdminSkip.style.display = 'none';
+        if (this.gameStatus) this.gameStatus.textContent = '';   // V23: « CLICCA… » restait affiche sous le resultat
 
         this.isGameActive = false;
         this.isPlaying = false;
@@ -2047,6 +2156,8 @@ class PizzicaGame {
     }
 
     nextLevel() {
+        if (this.currentLevel >= CONFIG.MAX_LEVEL || this.interludeDone) return;
+        const done = this.currentLevel;
         this.currentLevel++;
         this.result.style.display = 'none';
         this.btnNextLevel.style.display = 'none';
@@ -2054,18 +2165,81 @@ class PizzicaGame {
 
         this.updateLevelDisplay();
 
-        // Retour a l'ecran d'accueil pour le niveau suivant
+        // V23: plus d'eclair de l'accueil (0,5 s avec un PLAY cliquable, qui pouvait lancer deux
+        // demos a la fois). Entre deux niveaux: l'INTERMEZZO — deux lignes qui donnent envie de
+        // continuer, sur la musique du niveau qui arrive. Un toucher, ou la fin du temps de
+        // lecture, lance la demo.
         this.gameScreen.style.display = 'none';
-        this.homeScreen.style.display = 'flex';
+        this.homeScreen.style.display = 'none';
+        this.btnPlay.disabled = true;
+        this.isGameActive = false;
+        this.isPlaying = false;
+        document.querySelectorAll('.tile').forEach(t => {
+            t.classList.remove('selected-correct', 'selected-wrong', 'disco-active');
+        });
+        this.playLevelMusic();
+        this.musicPrimed = true;
+        this.showInterlude(done, () => this.startDemo());
+    }
 
-        this.resetGameState();
+    // ========================================
+    // V23: INTERMEZZO entre deux niveaux
+    // ========================================
+    showInterlude(levelDone, onDone) {
+        const text = INTERMEZZI[levelDone - 1];
+        if (!this.interlude || !text) { onDone(); return; }
+        const next = LEVELS[levelDone + 1];
+        document.getElementById('interlude-level').textContent = next
+            ? `Livello ${levelDone + 1} · ${next.name}`
+            : `${CONFIG.MAX_LEVEL} livelli su ${CONFIG.MAX_LEVEL}`;
+        document.getElementById('interlude-text').textContent = text;
+        // les deux danseurs, sur le pas d'attente (meme sprites que dans le jeu)
+        const box = document.getElementById('interlude-dancers');
+        box.innerHTML = '';
+        ['man', 'woman'].forEach(role => {
+            const img = document.createElement('img');
+            img.src = moveImg(role, 'IDLE'); img.alt = ''; img.className = 'interlude-dancer';
+            box.appendChild(img);
+        });
+        const words = text.trim().split(/\s+/).length;
+        this.interludeMs = Math.max(CONFIG.INTERLUDE_MIN, Math.min(CONFIG.INTERLUDE_MAX,
+            CONFIG.INTERLUDE_BASE + words * CONFIG.INTERLUDE_PER_WORD));
+        this.interludeDone = onDone;
+        this.interludeShownAt = performance.now();
+        this.interlude.style.display = 'flex';
+        this.armInterlude();
+    }
 
-        setTimeout(() => {
-            this.startDemo();
-        }, 500);
+    // lance (ou relance au retour de l'arriere-plan) le temps de lecture et sa barre
+    armInterlude() {
+        const bar = document.getElementById('interlude-bar');
+        bar.style.transition = 'none'; bar.style.width = '0%';
+        void bar.offsetWidth;
+        bar.style.transition = `width ${this.interludeMs}ms linear`; bar.style.width = '100%';
+        clearTimeout(this.interludeTimer);
+        this.interludeTimer = setTimeout(() => this.closeInterlude(), this.interludeMs);
+    }
+
+    // un toucher passe l'intermezzo; les 450 premieres ms sont ignorees pour qu'un double
+    // toucher sur « LIVELLO SUCCESSIVO » ne le fasse pas disparaitre aussitot
+    skipInterlude() {
+        if (!this.interludeDone || performance.now() - this.interludeShownAt < 450) return;
+        this.closeInterlude();
+    }
+
+    closeInterlude() {
+        const done = this.interludeDone;
+        if (!done) return;
+        this.interludeDone = null;
+        clearTimeout(this.interludeTimer); this.interludeTimer = null;
+        this.interlude.style.display = 'none';
+        document.getElementById('interlude-dancers').innerHTML = '';
+        done();
     }
 
     restartGame() {
+        // V23: apres le 15e niveau, le dernier intermezzo salue le joueur par-dessus le menu
+        const finished = this.result.className === 'complete';
         this.currentLevel = 1;
         this.result.style.display = 'none';
         this.btnNextLevel.style.display = 'none';
@@ -2081,6 +2255,7 @@ class PizzicaGame {
         this.resetGameState();
         this.isPlaying = false;
         this.playHomeMusic();
+        if (finished) { this.result.className = ''; this.showInterlude(CONFIG.MAX_LEVEL, () => {}); }
     }
 
     resetGameState() {
@@ -2132,25 +2307,19 @@ class PizzicaGame {
 
         // Message initial
         this.comparisonMessage.textContent = 'Osserva attentamente le due sequenze...';
+        // V23: « Ripeti l'errore » n'apparait qu'une fois l'erreur montree (il etait cliquable des
+        // l'ouverture, avec les donnees de l'analyse precedente); l'ecran repart du haut
+        this.btnComparisonReplay.style.display = 'none';
+        this.divergenceData = null;
+        if (this.divergenceNotice) this.divergenceNotice.style.display = 'none';
+        this.setComparisonLabels(' ', ' ', '', '');
+        this.comparisonOverlay.scrollTop = 0;
 
         // Jouer la musique
         this.playLevelMusic();
 
-        // Countdown de 3 secondes
-        this.countdown.style.display = 'block';
-        let count = 3;
-        this.setCountdownNumber(count);
-
-        const countInterval = setInterval(() => {
-            count--;
-            if (count > 0) {
-                this.setCountdownNumber(count);
-            } else {
-                clearInterval(countInterval);
-                this.countdown.style.display = 'none';
-                this.playComparisonSequences(correctSeq, userSeq, divergenceIndex);
-            }
-        }, 1000);
+        // Countdown de 3 secondes — V23: annulable (« Coraggio » pendant le compte ne laisse plus rien tourner)
+        this.startCountdown(() => this.playComparisonSequences(correctSeq, userSeq, divergenceIndex));
     }
 
     playComparisonSequences(correctSeq, userSeq, divergenceIndex) {
@@ -2183,8 +2352,11 @@ class PizzicaGame {
 
     showDivergence(correctSeq, userSeq, divergenceIndex) {
         // LES SEQUENCES SE SONT ARRETEES AU POINT DE DIVERGENCE
-        // Stocker les donnees pour le replay
-        this.divergenceData = { correctSeq, userSeq, divergenceIndex };
+        // Stocker les donnees pour le replay — V23: avec la position des deux couples a cet
+        // instant, pour que « Ripeti l'errore » reparte vraiment du meme endroit
+        const snap = c => c ? { wheelAngle: c.wheelAngle, close: c.radius === c.radiusClose, state: c.currentState } : null;
+        this.divergenceData = { correctSeq, userSeq, divergenceIndex,
+            demoSnap: snap(this.comparisonDemoCouple), userSnap: snap(this.comparisonUserCouple) };
 
         // Arreter la musique pour l'effet dramatique
         this.pauseMusic();
@@ -2244,6 +2416,7 @@ class PizzicaGame {
             this.comparisonMessage.innerHTML = ``;
             setNotice(`⚠ <strong>QUI le due sequenze si separano</strong> — movimento n. ${divergenceIndex + 1}.<br>Prima quella giusta, poi la tua.`, 'notice-warn');
             this.setComparisonLabels(`${divergenceIndex + 1}. ${this.getStateName(correctSeq[divergenceIndex])}`, `${divergenceIndex + 1}. ${this.getStateName(userSeq[divergenceIndex])}`, 'label-ok', 'label-bad');
+            this.scrollComparisonToEnd();
         }, startDelay + 500);
         this.sequenceTimeouts.push(tFreeze);
 
@@ -2286,12 +2459,19 @@ class PizzicaGame {
                         this.comparisonUserCouple.stopAnimations();
                     }
                     this.btnComparisonReplay.style.display = 'inline-block';
+                    this.scrollComparisonToEnd();
                 }, userDur + 250);
                 this.sequenceTimeouts.push(tEnd);
             }, demoDur + 250);
             this.sequenceTimeouts.push(tUser);
         }, startDelay + 500 + CONFIG.DIVERGENCE_PAUSE);
         this.sequenceTimeouts.push(tDemo);
+    }
+
+    // V23: sur un petit ecran, l'avviso et les boutons (en bas) viennent a l'ecran tout seuls
+    scrollComparisonToEnd() {
+        const o = this.comparisonOverlay;
+        if (o && o.scrollHeight > o.clientHeight + 2) o.scrollTo({ top: o.scrollHeight, behavior: 'smooth' });
     }
 
     replayDivergence() {
@@ -2305,34 +2485,33 @@ class PizzicaGame {
         // Message vide
         this.comparisonMessage.innerHTML = ``;
 
-        // Reinitialiser les couples a la position avant la divergence.
-        // V8: le repositionnement peut lui-meme etre un croisement (jusqu'a
-        // 3000ms) - on attend sa duree reelle avant de rejouer la divergence.
-        let resetDur = 0;
-        if (divergenceIndex > 0) {
-            resetDur = Math.max(
-                this.comparisonDemoCouple.transitionTo(correctSeq[divergenceIndex - 1]),
-                this.comparisonUserCouple.transitionTo(userSeq[divergenceIndex - 1])
-            );
-        }
-
-        // Arreter les animations
-        if (this.comparisonDemoCouple) {
-            this.comparisonDemoCouple.stopAnimations();
-        }
-        if (this.comparisonUserCouple) {
-            this.comparisonUserCouple.stopAnimations();
-        }
+        // V23: les deux couples REVIENNENT a la position exacte d'avant la divergence (angle de la
+        // roue et rayon memorises par showDivergence). Avant, on rejouait seulement l'etat precedent
+        // sur place: apres un demi-tour ou un quart de tour, l'erreur repartait d'un autre endroit.
+        const { demoSnap, userSnap } = this.divergenceData;
+        const rewind = (c, s) => {
+            if (!c || !s) return;
+            c.stopAnimations();
+            c.currentState = s.state;
+            c.wheelAngle = s.wheelAngle;
+            c.radius = s.close ? c.radiusClose : c.radiusFar;
+            c.applyDance(c.danceKeyFor(s.state));
+            c.applyPosition(false, CONFIG.REWIND_DURATION);
+        };
+        rewind(this.comparisonDemoCouple, demoSnap);
+        rewind(this.comparisonUserCouple, userSnap);
+        if (this.divergenceNotice) this.divergenceNotice.style.display = 'none';
+        this.setComparisonLabels(' ', ' ', '', '');
 
         // V8: meme deroule que showDivergence, fenetres aux durees reelles
-        this.playDivergentStates(correctSeq, userSeq, divergenceIndex, resetDur);
+        this.playDivergentStates(correctSeq, userSeq, divergenceIndex, CONFIG.REWIND_DURATION);
     }
 
     getStateName(state) {
         // V12: la divergence peut tomber APRES la fin d'une des deux
         // sequences (l'une continue, l'autre est deja finie)
         if (state === undefined || state === null) {
-            return 'Nessun movimento — la sequenza era gia finita';
+            return 'Nessun movimento — la sequenza era già finita';
         }
         // V22: vocabolario della macchina a stati (lo stesso del tutorial)
         const names = {
