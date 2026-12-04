@@ -144,13 +144,24 @@ def retime(seg, n_out):
         fv['_n'] = np.array([n, n_out, 0.0]); out.append(fv)
     return out
 
+def sash(seg, fps, height):
+    # V23: pans de la fascia du danseur (simulation), meme principe que le foulard
+    bd.SRC_FPS = fps
+    return bd.add_sash(seg, len(seg) - 1, height, cycles=4)
+
 def scarf(seg, fps, height):
     hi = sum(1 for f in seg if f['LeftHand'][1] > f['RightHand'][1])
     hand = 'LeftHand' if hi > len(seg) / 2 else 'RightHand'
     bd.SRC_FPS = fps
     return bd.simulate_scarf(seg, len(seg) - 1, hand, height, cycles=4)
 
-def render_sprite(frames_out, name, woman, hanky):
+def frame_durations(n, total_ms):
+    # V23: durees entieres (ms) dont la somme vaut exactement total_ms -> la boucle dure pile ses
+    # 4 (ou 48) temps de musique; avant: 40 ms fixes, soit jusqu'a 1,1 % d'ecart (un demi-temps en 30 s)
+    base = [int(round((i + 1) * total_ms / n)) - int(round(i * total_ms / n)) for i in range(n)]
+    return base
+
+def render_sprite(frames_out, name, woman, hanky, total_ms=None):
     """rend les images, normalise sur le corps (meme taille pour tous), ecrit <name>.webp dans v21_sprites/"""
     d = OUT / f'frames_{name}'; d.mkdir(exist_ok=True)
     for f in d.iterdir(): f.unlink()
@@ -163,6 +174,9 @@ def render_sprite(frames_out, name, woman, hanky):
             body = bd.render_woman(fv, scale_ref)
             bd.HANKY = hanky
             im = bd.render_woman(fv, scale_ref) if hanky else body
+        elif bd.MODE == 'man2':
+            im = bd.render_man2(fv, scale_ref)
+            body = bd.render_man2({k: v for k, v in fv.items() if k != '_sash'}, scale_ref) if '_sash' in fv else im
         else:
             im = bd.render(fv, scale_ref); body = im
         boxes.append(body.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()); ims.append(im)
@@ -170,11 +184,17 @@ def render_sprite(frames_out, name, woman, hanky):
     ext = int(0.28 * (r - l)); W0 = ims[0].size[0]
     l, r = max(0, l - ext), min(W0, r + ext)
     scale = CONTENT_H / (btm - t); nw = max(1, round((r - l) * scale))
+    outs = []
     for i, im in enumerate(ims):
         crop = im.crop((l, t, r, btm)).resize((nw, CONTENT_H), Image.LANCZOS)
         out = Image.new('RGBA', (CANVAS, CANVAS), (0, 0, 0, 0)); out.paste(crop, ((CANVAS - nw) // 2, CANVAS - CONTENT_H), crop)
-        out.save(d / f'n{i:03d}.png')
-    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '25', '-i', str(d / 'n%03d.png'), '-c:v', 'libwebp_anim', '-q:v', '62', '-loop', '0', '-an', '-vsync', '0', str(OUT / f'{name}.webp')], check=True)
+        out.save(d / f'n{i:03d}.png'); outs.append(out)
+    if total_ms:
+        # V23: WebP anime ecrit par Pillow, avec une duree PAR image (somme = total_ms exactement)
+        outs[0].save(OUT / f'{name}.webp', save_all=True, append_images=outs[1:], duration=frame_durations(len(outs), total_ms),
+                     loop=0, quality=62, method=4, minimize_size=False, allow_mixed=False)
+    else:
+        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '25', '-i', str(d / 'n%03d.png'), '-c:v', 'libwebp_anim', '-q:v', '62', '-loop', '0', '-an', '-vsync', '0', str(OUT / f'{name}.webp')], check=True)
     sel = ims[:: max(1, len(ims) // 12)][:12]
     sheet = Image.new('RGBA', (150 * len(sel), 190), (40, 34, 48, 255))
     for i, im in enumerate(sel):
@@ -185,11 +205,19 @@ def render_sprite(frames_out, name, woman, hanky):
 
 def n_frames(bpm, beats): return int(round(25 * beats * 60 / bpm))
 
+# V23: tempo MESURE de chaque musique (bpm.py) pour chaque etiquette de sprite
+REAL_BPM = {96: 95.7, 99: 99.4, 129: 129.2, 144: 143.6}
+EXACT = False       # True: durees d'image exactes (boucle = pile `beats` temps de la musique)
+
+def loop_ms(bpm, beats):
+    return int(round(beats * 60000.0 / REAL_BPM.get(bpm, bpm))) if EXACT else None
+
 def export_variant(seg, fps, ident, bpms, woman, hanky, beats=4):
     height = float(np.median([f['Head'][1] - min(f['LeftFoot'][1], f['RightFoot'][1]) for f in seg]))
     if woman and hanky: seg = scarf(seg, fps, height)
+    if not woman and bd.MODE == 'man2': seg = sash(seg, fps, height)
     for bpm in bpms:
-        render_sprite(retime(seg, n_frames(bpm, beats)), f'{ident}@{bpm}', woman, hanky)
+        render_sprite(retime(seg, n_frames(bpm, beats)), f'{ident}@{bpm}', woman, hanky, loop_ms(bpm, beats))
 
 def make_medley(loops, fps, beats_each=8, xfade=0.45):
     """enchainement continu: chaque pas repete sur 8 temps, fondu de pose de 0,45 s a chaque jonction, boucle globale"""
@@ -216,8 +244,9 @@ def export_medley(loops, fps, ident, bpms, woman, hanky, beats_each=8):
     med = make_medley(loops, fps, beats_each)
     height = float(np.median([f['Head'][1] - min(f['LeftFoot'][1], f['RightFoot'][1]) for f in med]))
     if woman and hanky: med = scarf(med, fps, height)
+    if not woman and bd.MODE == 'man2': med = sash(med, fps, height)
     for bpm in bpms:
-        render_sprite(retime(med, n_frames(bpm, beats_each * len(loops))), f'{ident}@{bpm}', woman, hanky)
+        render_sprite(retime(med, n_frames(bpm, beats_each * len(loops))), f'{ident}@{bpm}', woman, hanky, loop_ms(bpm, beats_each * len(loops)))
 
 # ------------------------------------------------------------ catalogue des pas (source video, debut en s)
 STEPS = [  # (ident homme, ident femme, source, debut s, nom)
@@ -231,11 +260,13 @@ STEPS = [  # (ident homme, ident femme, source, debut s, nom)
 MEDLEY = ('m20', 'w14', 'l - pizzica: MEDLEY di tutti i passi (continuo)')
 BPMS = (96, 99)
 
+FORCE_L = {}        # V23: {source: longueur de boucle en images} pour imposer le cycle de pas documente
+
 def export_all(woman):
     cache = {}; loops = []
     for mid, wid, src, t0, name in STEPS:
         if src not in cache:
-            fr, fps = load_frames(src); T, L, _ = scan(fr, fps); cache[src] = (fr, fps, L)
+            fr, fps = load_frames(src); T, L, _ = scan(fr, fps); L = FORCE_L.get(src, L); cache[src] = (fr, fps, L)
         fr, fps, L = cache[src]
         seg = make_loop(fr, fps, int(t0 * fps), L)
         loops.append(seg)

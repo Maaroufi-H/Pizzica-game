@@ -1,4 +1,4 @@
-# La danza — note tecniche (V2 → V17)
+# La danza — note tecniche (V2 → V23)
 
 Questo documento raccoglie **tutti** gli interventi sulla danza dei due personaggi,
 dal posizionamento geometrico al rendering degli sprite, fino alla pipeline di motion capture.
@@ -243,3 +243,70 @@ avviata al primo gesto dell'utente e fermata da `playLevelMusic` all'inizio del 
 
 **Amministrazione giocatori (V22)**: `GET /api/players` (token) → nome, livello da riprendere, record, percorsi completi,
 prima/ultima partita; sezione «Giocatori e progresso» in `admin.html` (dentro «Amministrazione giochi» su marofai.site).
+
+## 9. V23 — il ballerino ridisegnato, il tempo esatto, una matrice di base fatta di veri passi di pizzica
+
+Richiesta dell'owner: «migliora la danza dei personaggi, soprattutto dell'uomo». Regola rispettata:
+nessun movimento inventato, solo le catture già usate.
+
+### 9.1 Che cosa non andava (misure sugli sprite della V22)
+
+Lui e lei eseguono **la stessa cattura**, immagine per immagine: stessa altezza del corpo (148–155 px su 160),
+linea dei piedi costante (0 px di scarto in tutti gli sprite), nessuna immagine ferma. Il movimento era lo stesso:
+era **lui a non leggersi**.
+
+| Difetto | Dove si vede | Misura |
+|---|---|---|
+| Braccia invisibili | avambraccio color pelle, largo 5,4 u, su pietra chiara; alla taglia del gioco (40–70 px CSS) sparisce. Lei ha il vestito rosso e il foulard | — |
+| «Giunti meccanici» | il risvolto della manica corta era un disco grigio a metà braccio | — |
+| Gambe confuse | due tubi quasi neri con lo stesso contorno: una sola massa scura quando si avvicinano | — |
+| Collo lungo e sottile | nei passi tratti dai video (distanza spalle–orecchie di MediaPipe) | — |
+| Niente che reagisca ai saltelli | lei ha il foulard simulato, lui nulla | — |
+| Fuori tempo | gli sprite «a tempo» duravano 2480 / 2440 / 1880 / 1680 ms invece di 2508 / 2414 / 1858 / 1671 ms (4 battiti a 95,7 / 99,4 / 129,2 / 143,6 bpm) | fino a 1,2 % di scarto: **0,3 s e più, mezzo battito, dopo 30 s** |
+| Matrice di base = *whirl* ovunque | un ciclo di 1,6 s (2,55 battiti a 96 bpm) non può cadere sul tempo, e non è un passo di pizzica | — |
+| Piedi che scivolano | velocità orizzontale del piede d'appoggio, in altezze del corpo al secondo | whirl **0,43** · salsa b 0,16 · charleston 0,10 · salsa d 0,17 · pizzica e 0,11 · f 0,15 · g 0,26 · h 0,10 · i 0,06 · j 0,28 · k 0,10 |
+| Cucitura della boucle | scarto fra ultima e prima immagine, rispetto allo scarto medio fra due immagini | salsa b 3,1× · salsa d 2,6× · tutte le altre 0,7–1,7× |
+
+Il *whirl* è il peggiore sui piedi: il corpo gira davvero, `front_view` lo raddrizza a ogni immagine e le gambe
+«forbiciano» sotto un busto che resta di fronte. In g e j lo scivolamento è lo spostamento laterale voluto dal passo.
+
+### 9.2 Che cosa è stato rifatto
+
+1. **Sorgenti**: la cartella temporanea della V16–V22 non esisteva più. Ri-scaricati i BVH CMU (mirror GitHub), i due
+   tutorial video (360 × 640) e il modello MediaPipe; pose ri-estratte con `pose_extract.py` (1801/1802 e 7070/7120 pose).
+2. **Controllo**: col VECCHIO disegno gli sprite BVH rifatti coincidono con quelli del repo (scarto medio 0,77–0,87 su
+   255; due immagini consecutive differiscono di 3–7; charleston 3,0 perché nel vecchio file un'immagine doppia era
+   stata fusa e sposta gli indici). I passi video ripartono dagli stessi istanti (`STEPS`) con lo
+   stesso ciclo di passo (`FORCE_L`: 72 e 84 immagini); le pose differiscono un poco (scarto ≈ 5: il video riscaricato
+   non ha la stessa risoluzione), quindi lui e lei non sono più copie al pixel: il passo è lo stesso.
+3. **`render_man2`** (`tools/bvh_dancer.py`), stesso personaggio (testa, gilet, fascia): maniche lunghe bianche fino al
+   polso (6,9 u) e mani ×1,18; niente più disco; colletto montante aperto a V; gambe a due toni (vicina blu notte,
+   lontana quasi nera); **lembi della fascia simulati** (`add_sash`: la stessa corda di Verlet del foulard, 10 punti,
+   23,5 % dell'altezza, gravità ×0,75, attrito normale 0,30, appesa al nodo sul fianco; due lembi, uno più corto).
+4. **Tempo esatto**: `frame_durations` distribuisce durate intere (39 / 40 / 41 ms) la cui somma vale esattamente
+   4 battiti (48 per il medley). Gli sprite di lui sono scritti da Pillow con una durata per immagine; quelli di lei
+   sono **gli stessi file**, con la sola durata riscritta nei blocchi `ANMF` (`retime_webp`: nessuna ricodifica).
+5. **Nomi nuovi** (cache di 24 h): `m9b`, `m10c`, `m11c`, `m12c`, `m13b`, `m14b…m20b@tempo`, `w8b…w14b@tempo`.
+   Tutto si rifà con `python tools/v23_uomo.py <bvh> <pose> <uscita> --prima <sprite V22>`.
+
+### 9.3 Nel gioco
+
+* **Matrice di base** (`DANCE_DEFAULTS`, uguale in `admin.html`): sul cerchio (piroetta, mezzi e quarti di giro)
+  **j — braccia alte** per tutti e due; sulla linea (avvicinamento, incrocio, ritorno) lui **k — saltello puntato,
+  mani ai fianchi**, lei **f — braccia al cielo** col fazzoletto; in attesa **h — mani ai fianchi**. Due soli cambi di
+  passo per ogni avanzata, nessuno finché si resta sul cerchio. La matrice salvata dall'amministrazione
+  (`/dance-config.json`) ha sempre la precedenza: per provare i nuovi valori, «Valori di base» poi «Salva».
+* Una coppia **nasce col passo di attesa** (prima: sempre il whirl, poi un fondu verso il passo dello stato).
+* `preloadDances()`: gli sprite del livello sono chiesti in anticipo (menu, intermezzo, inizio della demo).
+* **Perché l'attesa è un file diverso dai passi della sequenza**: in Chrome tutte le `<img>` che mostrano lo stesso
+  file condividono lo stesso orologio (prova: un'immagine aggiunta 1,3 s dopo un'altra mostra il suo stesso
+  fotogramma), e un file che nessun elemento mostra più riparte dall'immagine 0. Il primo cambio di passo — che
+  `applyDance` fa sul battito — parte quindi dall'immagine 0, e con le durate esatte resta sul tempo.
+
+### 9.4 Che cosa NON è stato rifatto
+
+* I saltelli restano «schiacciati»: il renderer incolla al suolo il piede più basso a ogni immagine (regola dei piedi
+  sul cerchio). Il rimbalzo si legge nelle ginocchia e ora nei lembi della fascia, non in un vero stacco da terra.
+* La ballerina non è stata ridisegnata (solo rimessa a tempo). Nessun movimento nuovo: stessi clip, stessi istanti.
+* Lo scivolamento del whirl e la cucitura delle due salse sono nelle catture: non corretti, solo tolti dalla matrice
+  di base.

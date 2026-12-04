@@ -131,7 +131,7 @@ function tilesForLevel(level) {
 // emoji 💃 anime. Meme hauteur, pieds au bord bas de la boite.
 // ============================================
 const CHARACTERS = {
-    man: [{ id: 'm9', img: 'm9.webp', name: 'Ballerino di pizzica' }],
+    man: [{ id: 'm9', img: 'm9b.webp', name: 'Ballerino di pizzica' }],
     woman: [{ id: 'w4', img: 'w4b.webp', name: 'Ballerina di pizzica' }]
 };
 
@@ -145,38 +145,54 @@ function getChar(role) {
 // La matrice est administrable (admin.html -> /dance-config.json); a defaut,
 // tout le monde danse le mouvement de base.
 // ============================================
+// V23: tutti gli sprite di LUI sono stati ridisegnati (stessa motion capture, stessi istanti:
+// maniche lunghe bianche, colletto, gambe a due toni, lembi della fascia simulati) e hanno un nome
+// nuovo; gli sprite «a tempo» (lui e lei) durano ora ESATTAMENTE 4 battiti della musica (prima 40 ms
+// fissi per immagine: fino a 1,2 % di scarto, mezzo battito in 30 s). `file` = nome senza «@tempo».
 const MOVES = {
     man: [
-        { id: 'm9',  img: 'm9.webp',  name: 'a — whirl (CMU 55_01)' },
-        { id: 'm10', img: 'm10b.webp', name: 'b — salsa lenta (CMU 61_02, ×0,5)' },
-        { id: 'm11', img: 'm11b.webp', name: 'c — charleston lento (CMU 93_05, ×0,6)' },
-        { id: 'm12', img: 'm12b.webp', name: 'd — salsa (CMU 60_01)' },
-        { id: 'm13', img: 'm13.webp', name: 'e — PIZZICA (saltelli CMU 49_02 + braccia alte CMU 55_01)' },
-        { id: 'm14', tempo: true, name: 'f — pizzica: braccia al cielo (video, a tempo)' },
-        { id: 'm15', tempo: true, name: 'g — pizzica: passo laterale (video, a tempo)' },
-        { id: 'm16', tempo: true, name: 'h — pizzica: mani ai fianchi (video, a tempo)' },
-        { id: 'm17', tempo: true, name: 'i — pizzica: fianchi e piede alzato (video, a tempo)' },
-        { id: 'm18', tempo: true, name: 'j — pizzica: braccia alte, spostamento (video, a tempo)' },
-        { id: 'm19', tempo: true, name: 'k — pizzica: saltello puntato (video, a tempo)' },
-        { id: 'm20', tempo: true, name: 'l — pizzica: MEDLEY continuo dei 6 passi (48 temps)' }
+        { id: 'm9',  img: 'm9b.webp',  name: 'a — whirl (CMU 55_01)' },
+        { id: 'm10', img: 'm10c.webp', name: 'b — salsa lenta (CMU 61_02, ×0,5)' },
+        { id: 'm11', img: 'm11c.webp', name: 'c — charleston lento (CMU 93_05, ×0,6)' },
+        { id: 'm12', img: 'm12c.webp', name: 'd — salsa (CMU 60_01)' },
+        { id: 'm13', img: 'm13b.webp', name: 'e — PIZZICA (saltelli CMU 49_02 + braccia alte CMU 55_01)' },
+        { id: 'm14', tempo: true, file: 'm14b', name: 'f — pizzica: braccia al cielo (video, a tempo)' },
+        { id: 'm15', tempo: true, file: 'm15b', name: 'g — pizzica: passo laterale (video, a tempo)' },
+        { id: 'm16', tempo: true, file: 'm16b', name: 'h — pizzica: mani ai fianchi (video, a tempo)' },
+        { id: 'm17', tempo: true, file: 'm17b', name: 'i — pizzica: fianchi e piede alzato (video, a tempo)' },
+        { id: 'm18', tempo: true, file: 'm18b', name: 'j — pizzica: braccia alte, spostamento (video, a tempo)' },
+        { id: 'm19', tempo: true, file: 'm19b', name: 'k — pizzica: saltello puntato (video, a tempo)' },
+        { id: 'm20', tempo: true, file: 'm20b', name: 'l — pizzica: MEDLEY continuo dei 6 passi (48 temps)' }
     ],
     woman: [
         { id: 'w4', img: 'w4b.webp', name: 'a — whirl (CMU 55_01)' },
         { id: 'w5', img: 'w5c.webp', name: 'b — salsa lenta (CMU 61_02, ×0,5)' },
         { id: 'w6', img: 'w6c.webp', name: 'c — charleston lento (CMU 93_04, ×0,6)' },
         { id: 'w7', img: 'w7c.webp', name: 'e — PIZZICA (saltelli 49_02 + braccia alte 55_01)' },
-        { id: 'w8',  tempo: true, name: 'f — pizzica: braccia al cielo (video, a tempo)' },
-        { id: 'w9',  tempo: true, name: 'g — pizzica: passo laterale (video, a tempo)' },
-        { id: 'w10', tempo: true, name: 'h — pizzica: mani ai fianchi (video, a tempo)' },
-        { id: 'w11', tempo: true, name: 'i — pizzica: fianchi e piede alzato (video, a tempo)' },
-        { id: 'w12', tempo: true, name: 'j — pizzica: braccia alte, spostamento (video, a tempo)' },
-        { id: 'w13', tempo: true, name: 'k — pizzica: saltello puntato (video, a tempo)' },
-        { id: 'w14', tempo: true, name: 'l — pizzica: MEDLEY continuo dei 6 passi (48 temps)' }
+        { id: 'w8',  tempo: true, file: 'w8b',  name: 'f — pizzica: braccia al cielo (video, a tempo)' },
+        { id: 'w9',  tempo: true, file: 'w9b',  name: 'g — pizzica: passo laterale (video, a tempo)' },
+        { id: 'w10', tempo: true, file: 'w10b', name: 'h — pizzica: mani ai fianchi (video, a tempo)' },
+        { id: 'w11', tempo: true, file: 'w11b', name: 'i — pizzica: fianchi e piede alzato (video, a tempo)' },
+        { id: 'w12', tempo: true, file: 'w12b', name: 'j — pizzica: braccia alte, spostamento (video, a tempo)' },
+        { id: 'w13', tempo: true, file: 'w13b', name: 'k — pizzica: saltello puntato (video, a tempo)' },
+        { id: 'w14', tempo: true, file: 'w14b', name: 'l — pizzica: MEDLEY continuo dei 6 passi (48 temps)' }
     ]
 };
 const DANCE_KEYS = ['REST', 'E_V', 'F_V', 'E_H', 'F_H', 'A', 'B', 'K', 'L', 'G', 'PIVOT', 'IDLE'];
+// V23: la matrice di base non è più «whirl ovunque» (un movimento che non è pizzica e che non segue
+// la musica) ma VERI PASSI DI PIZZICA, a tempo:
+//   - sul cerchio (piroetta, mezzi giri, quarti di giro): braccia alte e aperte (j), per tutti e due;
+//   - sulla linea (avvicinamento, incrocio, ritorno): lui saltello puntato, mani ai fianchi (k);
+//     lei braccia al cielo col fazzoletto (f);
+//   - in attesa (menu, conto alla rovescia, fine della sequenza): mani ai fianchi (h).
+// Due soli cambi di passo per ogni avanzata, nessuno finché si resta sul cerchio. La matrice salvata
+// dall'amministrazione (/dance-config.json), se esiste, ha sempre la precedenza su questi valori.
+const DANCE_DEFAULTS = {
+    man:   { REST: 'm18', A: 'm18', B: 'm18', K: 'm18', L: 'm18', PIVOT: 'm18', E_V: 'm19', E_H: 'm19', F_V: 'm19', F_H: 'm19', G: 'm19', IDLE: 'm16' },
+    woman: { REST: 'w12', A: 'w12', B: 'w12', K: 'w12', L: 'w12', PIVOT: 'w12', E_V: 'w8',  E_H: 'w8',  F_V: 'w8',  F_H: 'w8',  G: 'w8',  IDLE: 'w10' }
+};
 const DANCE_MAP = { man: {}, woman: {} };
-DANCE_KEYS.forEach(k => { DANCE_MAP.man[k] = 'm9'; DANCE_MAP.woman[k] = 'w4'; });
+DANCE_KEYS.forEach(k => { DANCE_MAP.man[k] = DANCE_DEFAULTS.man[k]; DANCE_MAP.woman[k] = DANCE_DEFAULTS.woman[k]; });
 
 // V21: tempo reale di ogni musica (misurato sul file audio) -> gli sprite "a tempo" esistono in
 // due versioni, <id>@96.webp e <id>@99.webp (4 temps = 62 / 61 immagini a 25 img/s), e il cambio di
@@ -206,7 +222,16 @@ function moveOf(role, key) {
 }
 function moveImg(role, key) {
     const m = moveOf(role, key);
-    return m.tempo ? `${m.id}@${currentTempo().tag}.webp` : m.img;
+    return m.tempo ? `${m.file || m.id}@${currentTempo().tag}.webp` : m.img;
+}
+// V23: gli sprite del livello vengono chiesti in anticipo (durante il menu o l'intermezzo): al primo
+// cambio di passo sono già in memoria, il passo parte sul battito senza attendere il download
+function preloadDances() {
+    const seen = new Set();
+    ['man', 'woman'].forEach(role => DANCE_KEYS.forEach(k => {
+        const src = moveImg(role, k);
+        if (!seen.has(src)) { seen.add(src); const im = new Image(); im.src = src; }
+    }));
 }
 
 // charge la matrice administree (racine du site, partagee par les versions)
@@ -646,7 +671,7 @@ class Couple {
         this.manWrapper = document.createElement('div');
         this.manWrapper.className = `dancer-wrapper man-wrapper char-${manChar.id}`;
         const manImg = document.createElement('img');
-        manImg.src = manChar.img;
+        manImg.src = moveImg('man', 'IDLE');         // V23: nasce col passo di attesa della matrice (prima: sempre il whirl)
         manImg.className = 'dancer';
         manImg.alt = manChar.name;
         this.manWrapper.appendChild(manImg);
@@ -654,7 +679,7 @@ class Couple {
         this.womanWrapper = document.createElement('div');
         this.womanWrapper.className = `dancer-wrapper woman-wrapper char-${womanChar.id}`;
         const womanImg = document.createElement('img');
-        womanImg.src = womanChar.img;
+        womanImg.src = moveImg('woman', 'IDLE');
         womanImg.className = 'dancer';
         womanImg.alt = womanChar.name;
         this.womanWrapper.appendChild(womanImg);
@@ -1094,7 +1119,7 @@ class PizzicaGame {
         window.addEventListener('orientationchange', onViewportChange);
 
         // V24: matrice des mouvements administree (racine du site)
-        loadDanceConfig().then(() => { if (this.previewCouple) this.previewCouple.applyDance('IDLE'); });
+        loadDanceConfig().then(() => { if (this.previewCouple) this.previewCouple.applyDance('IDLE'); preloadDances(); });
     }
 
     remeasureAllCouples() {
@@ -1441,6 +1466,7 @@ class PizzicaGame {
         // Activer les projecteurs
         this.activateSpotlights();
         this.btnAdminSkip.style.display = this.isAdminPlayer() ? 'block' : 'none';
+        preloadDances();                 // V23: i passi del livello (al suo tempo) sono pronti prima del via
 
         // Jouer la musique — V23: si l'intermezzo l'a deja lancee, elle continue sans repartir de zero
         const primed = this.musicPrimed && this.currentAudio === this.getAudioForLevel(this.currentLevel);
@@ -2179,6 +2205,7 @@ class PizzicaGame {
         });
         this.playLevelMusic();
         this.musicPrimed = true;
+        preloadDances();
         this.showInterlude(done, () => this.startDemo());
     }
 

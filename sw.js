@@ -10,7 +10,8 @@ const CORE_ASSETS = [
     'style.css?v=2300',
     'game.js?v=2300',
     'manifest.webmanifest',
-    'm9.webp', 'm10b.webp', 'm11b.webp', 'm12b.webp', 'w4b.webp', 'w5c.webp', 'w6c.webp', 'm13.webp', 'w7c.webp',
+    // V23: i passi della matrice di base al tempo del livello 1, piu' il whirl
+    'm16b@96.webp', 'm18b@96.webp', 'm19b@96.webp', 'w8b@96.webp', 'w10b@96.webp', 'w12b@96.webp', 'm9b.webp', 'w4b.webp',
     'spect0.webp', 'spect1.webp', 'spect2.webp', 'spect3.webp', 'spect4.webp', 'spect5.webp',
     'tile-antico.jpg',
     'pizz2.jpg',

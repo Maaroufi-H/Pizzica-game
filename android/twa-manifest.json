@@ -20,8 +20,8 @@
     "path": "C:\\Users\\maahat\\Documents\\Pizzica-game-keys\\pizzica-release.keystore",
     "alias": "pizzica"
   },
-  "appVersionName": "2.0.0",
-  "appVersionCode": 2,
+  "appVersionName": "2.1.0",
+  "appVersionCode": 3,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://apps.marofai.site/manifest.webmanifest",

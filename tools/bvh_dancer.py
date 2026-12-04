@@ -241,6 +241,128 @@ def render(fv, scale_ref):
     return img.resize((W // SS, H // SS), Image.LANCZOS)
 
 
+# ------------------------------------------------------------ V23: le danseur redessine
+# Meme capture de mouvement, meme personnage (tete, gilet, fascia) ; ce qui change est ce qui
+# empechait de LIRE sa danse a la taille du jeu (40 a 70 px) :
+#  - manches longues blanches jusqu'au poignet (avant: avant-bras fin couleur peau, presque
+#    invisible sur la pierre claire) et mains un peu plus grandes ;
+#  - plus de disque gris au milieu du bras (le revers de manche ressemblait a une articulation) ;
+#  - col de chemise qui remonte vers le cou (les poses tirees des videos donnaient un cou trop long) ;
+#  - deux tons pour les jambes (elles se confondaient en une seule masse noire) ;
+#  - les deux pans de la fascia rouge pendent a la hanche et sont SIMULES physiquement (meme
+#    corde de Verlet que le foulard de la danseuse) : ils suivent ses saltelli et ses pas.
+M2_SHIRT = (253, 252, 248); M2_SHIRT_SH = (236, 233, 226)
+M2_PANTS = (44, 48, 68); M2_PANTS_D = (22, 24, 34)
+SASH_D = (128, 26, 24)
+
+
+def ribbon(d, pts, w0, w1, fill, edge):
+    # ruban le long d'une chaine de points, largeur w0 -> w1, contour fonce
+    n = len(pts)
+    if n < 2: return
+    left, right = [], []
+    for j, c in enumerate(pts):
+        a = pts[max(j - 1, 0)]; b = pts[min(j + 1, n - 1)]
+        tx, ty = b[0] - a[0], b[1] - a[1]; nrm = math.hypot(tx, ty) or 1.0
+        px, py = -ty / nrm, tx / nrm
+        hw = (w0 + (w1 - w0) * j / (n - 1)) / 2
+        left.append((c[0] + px * hw, c[1] + py * hw)); right.append((c[0] - px * hw, c[1] - py * hw))
+    a, b = pts[-2], pts[-1]; tx, ty = b[0] - a[0], b[1] - a[1]; nrm = math.hypot(tx, ty) or 1.0
+    tip = (b[0] + tx / nrm * w1 * 0.9, b[1] + ty / nrm * w1 * 0.9)          # pointe du pan
+    poly = left + [tip] + right[::-1]
+    d.polygon(poly, fill=fill)
+    d.line(poly + [poly[0]], fill=edge, width=max(1, int(OUTL * 0.55)), joint='curve')
+
+
+def render_man2(fv, scale_ref):
+    img = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    CH = H * 0.86; ground = H * 0.955; cx = W * 0.5
+    u = CH / 100.0
+    k = 100.0 / scale_ref
+    feet_y = min(fv['LeftFoot'][1], fv['RightFoot'][1])
+    def P(name):
+        v = fv[name]
+        return (cx + v[0] * k * u, ground - (v[1] - feet_y) * k * u)
+    def Z(name): return fv[name][2]
+
+    hips = P('Hips'); neck = P('Neck'); head = P('Head')
+    lsh, lel, lwr = P('LeftArm'), P('LeftForeArm'), P('LeftHand')
+    rsh, rel, rwr = P('RightArm'), P('RightForeArm'), P('RightHand')
+    lhip, lkn, lan = P('LeftUpLeg'), P('LeftLeg'), P('LeftFoot')
+    rhip, rkn, ran = P('RightUpLeg'), P('RightLeg'), P('RightFoot')
+    sgnL = 1 if lsh[0] > rsh[0] else -1
+    zl, zr = Z('LeftLeg'), Z('RightLeg')
+    parts = [(zl, 'legL'), (zr, 'legR'), (0.0, 'body'), (Z('LeftForeArm'), 'armL'), (Z('RightForeArm'), 'armR')]
+    parts.sort(key=lambda t: t[0])
+
+    def draw_leg(hp, kn, an, sgn, far):
+        an2 = (an[0], an[1] - 4.6 * u)
+        limb(d, [hp, kn, an2], 9.4 * u, M2_PANTS_D if far else M2_PANTS); shoe(d, an, sgn, u)
+
+    def draw_arm(sh, el, wr, sgn, far):
+        cuff = (el[0] + (wr[0] - el[0]) * 0.90, el[1] + (wr[1] - el[1]) * 0.90)
+        limb(d, [sh, el, cuff], 6.9 * u, M2_SHIRT_SH if far else M2_SHIRT)
+        hand(d, wr, math.atan2(wr[1] - el[1], wr[0] - el[0]), u * 1.18, sgn)
+
+    def draw_sash_ends():
+        if '_sash' not in fv: return
+        pr = lambda v: (cx + v[0] * k * u, ground - (v[1] - feet_y) * k * u)
+        chain = [pr(v) for v in fv['_sash']]
+        n = len(chain)
+        short = [(x - 2.4 * u, y) for x, y in chain[:max(2, int(round(n * 0.70)))]]
+        ribbon(d, short, 4.0 * u, 3.0 * u, SASH_D, LINE)        # le pan de dessous, plus court
+        ribbon(d, chain, 4.2 * u, 3.0 * u, SASH, LINE)          # le pan de dessus
+
+    def draw_body():
+        hl = (min(lhip[0], rhip[0]) - 4 * u, hips[1] - 2 * u); hr = (max(lhip[0], rhip[0]) + 4 * u, hips[1] - 2 * u)
+        d.polygon([(hl[0], hips[1] - 7 * u), (hr[0], hips[1] - 7 * u), (hr[0] - 1 * u, hips[1] + 3 * u), (hl[0] + 1 * u, hips[1] + 3 * u)], fill=SASH, outline=LINE)
+        sl = (min(lsh[0], rsh[0]) - 2.5 * u, lsh[1] if lsh[0] < rsh[0] else rsh[1])
+        sr = (max(lsh[0], rsh[0]) + 2.5 * u, rsh[1] if lsh[0] < rsh[0] else lsh[1])
+        # cou (derriere le col)
+        d.polygon([(neck[0] - 3.6 * u, neck[1] + 3.5 * u), (neck[0] + 3.6 * u, neck[1] + 3.5 * u), (head[0] + 3.0 * u, head[1] + 2 * u), (head[0] - 3.0 * u, head[1] + 2 * u)], fill=SKIN_D)
+        # chemise: epaules -> hanches
+        d.polygon([sl, sr, (hr[0], hips[1] - 6 * u), (hl[0], hips[1] - 6 * u)], fill=M2_SHIRT, outline=LINE)
+        # gilet: deux pans
+        midx = (sl[0] + sr[0]) / 2
+        d.polygon([sl, (midx - 4 * u, sl[1] + 3 * u), (hl[0] + (hr[0] - hl[0]) * 0.28, hips[1] - 6 * u), (hl[0], hips[1] - 6 * u)], fill=VEST_D, outline=LINE)
+        d.polygon([sr, (midx + 4 * u, sr[1] + 3 * u), (hl[0] + (hr[0] - hl[0]) * 0.72, hips[1] - 6 * u), (hr[0], hips[1] - 6 * u)], fill=VEST, outline=LINE)
+        # col montant sur des epaules droites (les poses tirees des videos donnaient un cou trop long), ouvert en V
+        ct = (neck[0] + (head[0] - neck[0]) * 0.40, neck[1] + (head[1] - neck[1]) * 0.40)
+        d.polygon([(neck[0] - 6.4 * u, neck[1] + 1.4 * u), (ct[0] - 3.9 * u, ct[1]), (ct[0] + 3.9 * u, ct[1]), (neck[0] + 6.4 * u, neck[1] + 1.4 * u)], fill=M2_SHIRT, outline=LINE)
+        d.polygon([(ct[0] - 2.5 * u, ct[1] + 0.7 * u), (ct[0] + 2.5 * u, ct[1] + 0.7 * u), (neck[0], neck[1] + 6.4 * u)], fill=SKIN_D)
+        # pans de la fascia (simules) puis le noeud par-dessus
+        draw_sash_ends()
+        d.ellipse([hr[0] - 3.2 * u, hips[1] - 6.2 * u, hr[0] + 3.2 * u, hips[1] + 1.2 * u], fill=SASH, outline=LINE, width=int(OUTL))
+        # tete (inchangee: c'est le personnage valide)
+        r = 9.6 * u; hc = (head[0], head[1] - 3.5 * u)
+        tilt = math.degrees(math.atan2(head[0] - neck[0], neck[1] - head[1]))
+        d.ellipse([hc[0] + r * 0.82 - 1.6 * u, hc[1] - 0.5 * u, hc[0] + r * 0.82 + 1.6 * u, hc[1] + 3.4 * u], fill=SKIN_D)
+        d.ellipse([hc[0] - r, hc[1] - r, hc[0] + r, hc[1] + r], fill=SKIN)
+        d.pieslice([hc[0] - r * 1.03, hc[1] - r * 1.08, hc[0] + r * 1.03, hc[1] + r * 0.30], start=180 + tilt, end=360 + tilt, fill=HAIR)
+        d.ellipse([hc[0] - r, hc[1] - r * 0.35, hc[0] - r * 0.62, hc[1] + r * 0.35], fill=HAIR)
+        for ex in (-0.36 * r, 0.32 * r):
+            d.ellipse([hc[0] + ex - 0.085 * r, hc[1] + 0.02 * r, hc[0] + ex + 0.085 * r, hc[1] + 0.20 * r], fill=LINE)
+        d.arc([hc[0] - 0.40 * r, hc[1] + 0.20 * r, hc[0] + 0.40 * r, hc[1] + 0.66 * r], start=20, end=160, fill=LINE, width=int(OUTL))
+
+    for z, part in parts:
+        if part == 'legL': draw_leg(lhip, lkn, lan, sgnL, zl < zr)
+        elif part == 'legR': draw_leg(rhip, rkn, ran, -sgnL, zr < zl)
+        elif part == 'body': draw_body()
+        elif part == 'armL': draw_arm(lsh, lel, lwr, sgnL, z < 0)
+        elif part == 'armR': draw_arm(rsh, rel, rwr, -sgnL, z < 0)
+    return img.resize((W // SS, H // SS), Image.LANCZOS)
+
+
+def add_sash(seg, L, height, cycles=5):
+    # V23: les pans de la fascia = corde de Verlet accrochee au noeud, a la hanche (cote droit de l'ecran)
+    for f in seg:
+        f['_knot'] = np.array([max(f['LeftUpLeg'][0], f['RightUpLeg'][0]) + 0.045 * height, f['Hips'][1] + 0.020 * height,
+                               max(f['LeftUpLeg'][2], f['RightUpLeg'][2])])
+    return simulate_scarf(seg, L, '_knot', height, n_pts=10, length_ratio=0.235, cycles=cycles,
+                          key='_sash', g_factor=0.75, flutter=0.05, drag_n=0.30)
+
+
 # ------------------------------------------------------------ modele feminin
 W_SKIN = (250, 192, 96); W_SKIN_D = (222, 160, 70); W_HAIR = (74, 44, 26)
 DRESS = (222, 40, 44); DRESS_D = (168, 22, 32); HEEL = (150, 16, 28)
@@ -409,15 +531,16 @@ def compose(seg_legs, seg_upper):
     return out
 
 
-def simulate_scarf(seg, L, hand, height, n_pts=20, length_ratio=0.58, cycles=6):
+def simulate_scarf(seg, L, hand, height, n_pts=20, length_ratio=0.58, cycles=6,
+                   key='_scarf', g_factor=0.45, flutter=0.15, drag_n=0.55):
     """Foulard = corde de n_pts points (Verlet): gravite, trainee de l'air, contraintes
     de longueur, flottement periodique. Le point 0 est cloue a la main. On simule
     plusieurs boucles de suite et on garde la derniere (regime periodique) -> boucle sans couture."""
     fps = SRC_FPS; sub = 2; h = 1.0 / (fps * sub)
     seglen = length_ratio * height / (n_pts - 1)
-    g = 9.81 * height / 1.7 * 0.45          # soie legere: chute freinee par l'air
+    g = 9.81 * height / 1.7 * g_factor      # 0,45 = soie legere: chute freinee par l'air (V23: parametre, 0,85 pour la fascia)
     damp = 0.972                             # trainee tangentielle: freine le ruban qui depasse la main au demi-tour
-    drag_n = 0.55                            # trainee normale: le ruban resiste au deplacement perpendiculaire -> il file dans le sillage
+    # drag_n = trainee normale (0,55 pour le foulard): le ruban resiste au deplacement perpendiculaire -> il file dans le sillage
     def anchor(i):
         f = seg[i % L]
         return f[hand] + f.get('_hipsW', np.zeros(3))
@@ -436,7 +559,7 @@ def simulate_scarf(seg, L, hand, height, n_pts=20, length_ratio=0.58, cycles=6):
                     tang = pts[j] - pts[j - 1]; nrm = np.linalg.norm(tang)
                     if nrm < 1e-9: continue
                     perp = np.array([-tang[1], tang[0], 0.0]) / nrm
-                    acc[j] += perp * g * 0.15 * math.sin(phase - j * 0.8) * (j / n_pts)
+                    acc[j] += perp * g * flutter * math.sin(phase - j * 0.8) * (j / n_pts)
                 vel = (pts - prev) * damp
                 for j in range(1, n_pts):
                     tang = pts[j] - pts[j - 1]; nrm = np.linalg.norm(tang)
@@ -477,7 +600,7 @@ def simulate_scarf(seg, L, hand, height, n_pts=20, length_ratio=0.58, cycles=6):
     print(f'   foulard: {n_pts} points, longueur {length_ratio * height:.1f}, couture {seam:.3f} segment(s)')
     hipsW = [seg[i % L].get('_hipsW', np.zeros(3)) for i in range(L + 1)]
     for i in range(L + 1):
-        seg[i]['_scarf'] = out[i % L] - hipsW[i]     # retour en coordonnees relatives au bassin
+        seg[i][key] = out[i % L] - hipsW[i]          # retour en coordonnees relatives au bassin
     return seg
 
 
@@ -496,6 +619,8 @@ def build(path, tag, start=None, upper=None):
         hi = sum(1 for f in seg if f['LeftHand'][1] > f['RightHand'][1])
         hand = 'LeftHand' if hi > len(seg) / 2 else 'RightHand'
         seg = simulate_scarf(seg, L, hand, float(np.median(hts)))
+    if MODE == 'man2':
+        seg = add_sash(seg, L, float(np.median(hts)))
     out = BASE / f'mocap_{tag}'
     out.mkdir(exist_ok=True)
     for f in out.iterdir(): f.unlink()
@@ -508,7 +633,7 @@ def build(path, tag, start=None, upper=None):
         for hnd, key in (('LeftHand', '_vL'), ('RightHand', '_vR')):
             fv[key] = (seg[b2][hnd] - seg[a2][hnd]) / max(1, b2 - a2)
         fv['_n'] = np.array([n, N_OUT, 0.0])
-        im = (render_woman if MODE == 'woman' else render)(fv, scale_ref); im.save(out / f'p{n:03d}.png')
+        im = (render_woman if MODE == 'woman' else render_man2 if MODE == 'man2' else render)(fv, scale_ref); im.save(out / f'p{n:03d}.png')
         if HANKY:
             HANKY = False; bb = render_woman(fv, scale_ref).getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox(); HANKY = True
             body_boxes.append(bb)
@@ -530,6 +655,7 @@ if __name__ == '__main__':
     upper = None
     while args and args[0].startswith('--'):
         if args[0] == '--woman': MODE = 'woman'
+        elif args[0] == '--man2': MODE = 'man2'         # V23: le danseur redessine (manches longues, fascia simulee)
         elif args[0] == '--hanky': HANKY = True
         elif args[0] == '--nout': N_OUT = int(args[1]); args = args[1:]
         elif args[0] == '--maxyaw': MAX_YAW = float(args[1]); args = args[1:]
