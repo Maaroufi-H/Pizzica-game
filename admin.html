@@ -58,6 +58,16 @@
         <span id="msg"></span>
     </div>
 
+    <div class="help" id="look-box">
+        <b>Aspetto dei personaggi.</b> «Attuale» è il disegno di sempre; «Nuovo» è il secondo disegno (stessi passi, stessi tempi).
+        La scelta si salva insieme alla matrice e non cambia i passi. Per provare senza salvare: aggiungi <code>?look=2</code>
+        all'indirizzo del gioco (<code>?look=21</code> = solo lui nuovo, <code>?look=12</code> = solo lei nuova).
+        <div style="margin-top:8px">
+            Lui: <select id="look-man"><option value="1">Attuale</option><option value="2">Nuovo</option></select>
+            &nbsp; Lei: <select id="look-woman"><option value="1">Attuale</option><option value="2">Nuovo</option></select>
+        </div>
+    </div>
+
     <table id="matrix">
         <thead><tr><th style="width:38%">Stato della macchina</th><th>Lui</th><th>Lei</th></tr></thead>
         <tbody></tbody>
@@ -87,26 +97,46 @@
             { id: 'm11', img: 'm11c.webp', name: 'c — charleston lento (CMU 93_05, ×0,6)' },
             { id: 'm12', img: 'm12c.webp', name: 'd — salsa (CMU 60_01)' },
         { id: 'm13', img: 'm13b.webp', name: 'e — PIZZICA (saltelli CMU 49_02 + braccia alte CMU 55_01)' },
-            { id: 'm14', tempo: true, file: 'm14b', name: 'f — pizzica: braccia al cielo (video, a tempo)' },
-            { id: 'm15', tempo: true, file: 'm15b', name: 'g — pizzica: passo laterale (video, a tempo)' },
-            { id: 'm16', tempo: true, file: 'm16b', name: 'h — pizzica: mani ai fianchi (video, a tempo)' },
-            { id: 'm17', tempo: true, file: 'm17b', name: 'i — pizzica: fianchi e piede alzato (video, a tempo)' },
-            { id: 'm18', tempo: true, file: 'm18b', name: 'j — pizzica: braccia alte, spostamento (video, a tempo)' },
-            { id: 'm19', tempo: true, file: 'm19b', name: 'k — pizzica: saltello puntato (video, a tempo)' },
-            { id: 'm20', tempo: true, file: 'm20b', name: 'l — pizzica: MEDLEY continuo dei 6 passi (48 temps)' }
+            { id: 'm14', tempo: true, file: 'm14c', name: 'f — pizzica: braccia al cielo (video, a tempo)' },
+            { id: 'm15', tempo: true, file: 'm15c', name: 'g — pizzica: passo laterale (video, a tempo)' },
+            { id: 'm16', tempo: true, file: 'm16c', name: 'h — pizzica: mani ai fianchi (video, a tempo)' },
+            { id: 'm17', tempo: true, file: 'm17c', name: 'i — pizzica: fianchi e piede alzato (video, a tempo)' },
+            { id: 'm18', tempo: true, file: 'm18c', name: 'j — pizzica: braccia alte, spostamento (video, a tempo)' },
+            { id: 'm19', tempo: true, file: 'm19c', name: 'k — pizzica: saltello puntato (video, a tempo)' },
+            { id: 'm20', tempo: true, file: 'm20c', name: 'l — pizzica: MEDLEY continuo dei 6 passi (48 temps)' },
+            { id: 'm21', tempo: true, file: 'm21c', name: 'm — pizzica NUOVA: braccia aperte, passo incrociato (video, a tempo)' },
+            { id: 'm22', tempo: true, file: 'm22c', name: 'n — pizzica NUOVA: un braccio al cielo, mano al fianco (video, a tempo)' },
+            { id: 'm23', tempo: true, file: 'm23c', name: 'o — pizzica NUOVA: giro, braccia al cielo (video, a tempo)' },
+            { id: 'm24', tempo: true, file: 'm24c', name: 'p — pizzica NUOVA: ginocchia alte, braccia al cielo (video, a tempo)' },
+            { id: 'm25', tempo: true, file: 'm25c', name: 'q — pizzica NUOVA (passo 1 del tutorial): braccia al cielo, passi sul posto (video, a tempo)' },
+            { id: 'm26', tempo: true, file: 'm26c', name: 'r — pizzica NUOVA (passo 2 del tutorial): mani ai fianchi, apertura laterale (video, a tempo)' },
+            { id: 'm27', tempo: true, file: 'm27c', name: 's — pizzica NUOVA (passo 3 del tutorial): mani ai fianchi, passo in avanti (video, a tempo)' },
+            { id: 'm28', tempo: true, file: 'm28c', name: 't — pizzica NUOVA (passo 4 del tutorial): braccia alte, spostamento (video, a tempo)' },
+            { id: 'm29', tempo: true, file: 'm29c', name: 'u — pizzica NUOVA (passo 5 del tutorial): mani ai fianchi, saltello puntato (video, a tempo)' },
+            { id: 'm30', tempo: true, file: 'm30c', name: 'v — pizzica NUOVA (passo 6 del tutorial): mani ai fianchi, busto che si avvita (video, a tempo)' }
         ],
         woman: [
             { id: 'w4', img: 'w4b.webp', name: 'a — whirl (giro su se stessa, CMU 55_01)' },
             { id: 'w5', img: 'w5c.webp', name: 'b — salsa lenta (CMU 61_02, ×0,5)' },
             { id: 'w6', img: 'w6c.webp', name: 'c — charleston lento (CMU 93_04, ×0,6)' },
         { id: 'w7', img: 'w7c.webp', name: 'e — PIZZICA (saltelli 49_02 + braccia alte 55_01)' },
-            { id: 'w8',  tempo: true, file: 'w8b', name: 'f — pizzica: braccia al cielo (video, a tempo)' },
-            { id: 'w9',  tempo: true, file: 'w9b', name: 'g — pizzica: passo laterale (video, a tempo)' },
-            { id: 'w10', tempo: true, file: 'w10b', name: 'h — pizzica: mani ai fianchi (video, a tempo)' },
-            { id: 'w11', tempo: true, file: 'w11b', name: 'i — pizzica: fianchi e piede alzato (video, a tempo)' },
-            { id: 'w12', tempo: true, file: 'w12b', name: 'j — pizzica: braccia alte, spostamento (video, a tempo)' },
-            { id: 'w13', tempo: true, file: 'w13b', name: 'k — pizzica: saltello puntato (video, a tempo)' },
-            { id: 'w14', tempo: true, file: 'w14b', name: 'l — pizzica: MEDLEY continuo dei 6 passi (48 temps)' }
+            { id: 'w8',  tempo: true, file: 'w8c', name: 'f — pizzica: braccia al cielo (video, a tempo)' },
+            { id: 'w9',  tempo: true, file: 'w9c', name: 'g — pizzica: passo laterale (video, a tempo)' },
+            { id: 'w10', tempo: true, file: 'w10c', name: 'h — pizzica: mani ai fianchi (video, a tempo)' },
+            { id: 'w11', tempo: true, file: 'w11c', name: 'i — pizzica: fianchi e piede alzato (video, a tempo)' },
+            { id: 'w12', tempo: true, file: 'w12c', name: 'j — pizzica: braccia alte, spostamento (video, a tempo)' },
+            { id: 'w13', tempo: true, file: 'w13c', name: 'k — pizzica: saltello puntato (video, a tempo)' },
+            { id: 'w14', tempo: true, file: 'w14c', name: 'l — pizzica: MEDLEY continuo dei 6 passi (48 temps)' },
+            { id: 'w15', tempo: true, file: 'w15c', name: 'm — pizzica NUOVA: braccia aperte, passo incrociato (video, a tempo)' },
+            { id: 'w16', tempo: true, file: 'w16c', name: 'n — pizzica NUOVA: un braccio al cielo, mano al fianco (video, a tempo)' },
+            { id: 'w17', tempo: true, file: 'w17c', name: 'o — pizzica NUOVA: giro, braccia al cielo (video, a tempo)' },
+            { id: 'w18', tempo: true, file: 'w18c', name: 'p — pizzica NUOVA: ginocchia alte, braccia al cielo (video, a tempo)' },
+            { id: 'w19', tempo: true, file: 'w19c', name: 'q — pizzica NUOVA (passo 1 del tutorial): braccia al cielo, passi sul posto (video, a tempo)' },
+            { id: 'w20', tempo: true, file: 'w20c', name: 'r — pizzica NUOVA (passo 2 del tutorial): mani ai fianchi, apertura laterale (video, a tempo)' },
+            { id: 'w21', tempo: true, file: 'w21c', name: 's — pizzica NUOVA (passo 3 del tutorial): mani ai fianchi, passo in avanti (video, a tempo)' },
+            { id: 'w22', tempo: true, file: 'w22c', name: 't — pizzica NUOVA (passo 4 del tutorial): braccia alte, spostamento (video, a tempo)' },
+            { id: 'w23', tempo: true, file: 'w23c', name: 'u — pizzica NUOVA (passo 5 del tutorial): mani ai fianchi, saltello puntato (video, a tempo)' },
+            { id: 'w24', tempo: true, file: 'w24c', name: 'v — pizzica NUOVA (passo 6 del tutorial): mani ai fianchi, busto che si avvita (video, a tempo)' }
         ]
     };
     const STATES = [
@@ -124,15 +154,21 @@
     ];
     // V23: stessi valori di base di game.js (veri passi di pizzica: j sul cerchio, k / f sulla linea, h in attesa)
     const DEFAULTS = {
-        man:   { REST: 'm18', A: 'm18', B: 'm18', K: 'm18', L: 'm18', E_V: 'm19', E_H: 'm19', F_V: 'm19', F_H: 'm19', G: 'm19', IDLE: 'm16' },
-        woman: { REST: 'w12', A: 'w12', B: 'w12', K: 'w12', L: 'w12', E_V: 'w8',  E_H: 'w8',  F_V: 'w8',  F_H: 'w8',  G: 'w8',  IDLE: 'w10' }
+        man:   { REST: 'm22', A: 'm22', B: 'm22', K: 'm22', L: 'm22', E_V: 'm21', E_H: 'm21', F_V: 'm21', F_H: 'm21', G: 'm21', IDLE: 'm16' },
+        woman: { REST: 'w16', A: 'w16', B: 'w16', K: 'w16', L: 'w16', E_V: 'w15', E_H: 'w15', F_V: 'w15', F_H: 'w15', G: 'w15', IDLE: 'w10' }
     };
 
     const $ = s => document.querySelector(s);
     const tbody = $('#matrix tbody');
     let config = JSON.parse(JSON.stringify(DEFAULTS));
+    // V26: aspetto di lui e di lei ('1' attuale, '2' nuovo); salvato nella matrice come chiave LOOK ('m1'/'m2', 'w1'/'w2')
+    const look = { man: '1', woman: '1' };
+    const LOOK_PREFIX = { man: 'm', woman: 'w' };
+    function readLook(c) { ['man', 'woman'].forEach(role => { const v = c && c[role] && c[role].LOOK; look[role] = (typeof v === 'string' && /^[mw]2$/.test(v)) ? '2' : '1'; }); }
+    function showLook() { $('#look-man').value = look.man; $('#look-woman').value = look.woman; }
+    function withLook() { const out = { man: { ...config.man }, woman: { ...config.woman } }; ['man', 'woman'].forEach(role => { out[role].LOOK = LOOK_PREFIX[role] + look[role]; }); return out; }
 
-    function imgOf(role, id) { const m = MOVES[role].find(x => x.id === id) || MOVES[role][0]; return m.tempo ? `${m.file || m.id}@96.webp` : m.img; }
+    function imgOf(role, id) { const m = MOVES[role].find(x => x.id === id) || MOVES[role][0]; const f = m.file || m.id; return m.tempo ? `${look[role] === '2' && /c$/.test(f) ? f.slice(0, -1) + 'd' : f}@96.webp` : m.img; }
     function render() {
         tbody.innerHTML = '';
         STATES.forEach(([key, label, hint]) => {
@@ -165,7 +201,7 @@
             $('#hist-body').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
                 const e = h[+b.dataset.i];
                 ['man', 'woman'].forEach(role => STATES.forEach(([k]) => { config[role][k] = (e[role] && e[role][k]) || DEFAULTS[role][k]; }));
-                $('#name').value = e.name; render(); $('#btn-save').disabled = !$('#token').value;
+                readLook(e); showLook(); $('#name').value = e.name; render(); $('#btn-save').disabled = !$('#token').value;
                 say(`Matrice «${e.name}» ripresa nell'editor: premi «Salva la matrice» per renderla attiva.`); window.scrollTo(0, 0);
             }));
         } catch (e) { $('#hist-body').textContent = 'Storico non disponibile: ' + e.message; }
@@ -177,10 +213,11 @@
             if (r.ok) {
                 const c = await r.json();
                 ['man', 'woman'].forEach(role => STATES.forEach(([k]) => { if (c[role] && c[role][k]) config[role][k] = c[role][k]; }));
+                readLook(c);
                 say('Matrice attiva ricaricata dal server.');
             } else say('Nessuna matrice salvata: valori di base.');
         } catch (e) { say('Impossibile leggere la matrice: ' + e.message); }
-        render();
+        showLook(); render();
         $('#btn-save').disabled = !$('#token').value;
         loadHistory();
     }
@@ -189,7 +226,7 @@
         if (!token) { say('Inserisci il token.'); return; }
         localStorage.setItem('pizzica-admin-token', token);
         const name = $('#name').value.trim() || 'senza nome';
-        const r = await fetch('/api/dance-config', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token }, body: JSON.stringify({ ...config, name }) });
+        const r = await fetch('/api/dance-config', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token }, body: JSON.stringify({ ...withLook(), name }) });
         if (r.ok) { say(`Salvata ✓ «${name}» — è ora la matrice attiva del gioco (ricarica la pagina del gioco).`); loadHistory(); }
         else if (r.status === 401) say('NON salvata: token non valido. Il token amministratore ha 32 caratteri e si trova nel file ADMIN_TOKEN.txt (cartella Pizzica-game-keys).');
         else say(`NON salvata: errore ${r.status}: ${await r.text()}`);
@@ -212,7 +249,8 @@
     $('#btn-players').addEventListener('click', loadPlayers);
     $('#btn-load').addEventListener('click', load);
     $('#btn-save').addEventListener('click', save);
-    $('#btn-reset').addEventListener('click', () => { config = JSON.parse(JSON.stringify(DEFAULTS)); render(); say('Valori di base ripristinati (non ancora salvati).'); });
+    $('#btn-reset').addEventListener('click', () => { config = JSON.parse(JSON.stringify(DEFAULTS)); look.man = look.woman = '1'; showLook(); render(); say('Valori di base ripristinati (non ancora salvati).'); });
+    ['man', 'woman'].forEach(role => $('#look-' + role).addEventListener('change', e => { look[role] = e.target.value; render(); $('#btn-save').disabled = !$('#token').value; }));
     $('#token').addEventListener('input', () => { $('#btn-save').disabled = !$('#token').value; });
     $('#token').value = localStorage.getItem('pizzica-admin-token') || '';
     load();

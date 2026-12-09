@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw
 BASE = Path(__file__).resolve().parent
 SS = 3
 W = H = 420 * SS
+BASE_PX = 420 * SS       # V24: taille de reference du personnage (W et H peuvent grandir: marge pour les sauts)
 N_OUT = 40
 LOOP_SEC = 1.6
 HANKY = False
@@ -274,16 +275,30 @@ def ribbon(d, pts, w0, w1, fill, edge):
     d.line(poly + [poly[0]], fill=edge, width=max(1, int(OUTL * 0.55)), joint='curve')
 
 
+def ground_shadow(d, x, y, u, lift_pct):
+    # V24: ombre portee sous les pieds, dessinee DANS le sprite (donc toujours en phase avec le pas):
+    # elle retrecit et palit quand le danseur decolle -> le saltello se lit meme a 50 px
+    s = max(0.55, 1.0 - 0.045 * lift_pct); a = max(0.45, 1.0 - 0.05 * lift_pct)
+    for kx, al in ((1.00, 26), (0.86, 48), (0.70, 74), (0.52, 96)):
+        rx, ry = 19.0 * u * s * kx, 4.4 * u * s * kx
+        d.ellipse([x - rx, y - ry + 1.0 * u, x + rx, y + ry + 1.0 * u], fill=(30, 20, 12, int(al * a)))
+
+
 def render_man2(fv, scale_ref):
     img = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    CH = H * 0.86; ground = H * 0.955; cx = W * 0.5
+    CH = BASE_PX * 0.86; ground = H - BASE_PX * 0.045; cx = W * 0.5
     u = CH / 100.0
     k = 100.0 / scale_ref
-    feet_y = min(fv['LeftFoot'][1], fv['RightFoot'][1])
+    # V24: _lift = hauteur du pied le plus bas au-dessus du sol (vrai decollage du saltello, 0 = pose),
+    #      _dx = deplacement lateral du corps ; absents -> rendu V23 (pied le plus bas colle au sol)
+    lift = float(fv['_lift'][0]) if '_lift' in fv else 0.0
+    dx0 = float(fv['_dx'][0]) if '_dx' in fv else 0.0
+    feet_y = min(fv['LeftFoot'][1], fv['RightFoot'][1]) - lift
     def P(name):
         v = fv[name]
-        return (cx + v[0] * k * u, ground - (v[1] - feet_y) * k * u)
+        return (cx + (v[0] + dx0) * k * u, ground - (v[1] - feet_y) * k * u)
+    if '_shadow' in fv: ground_shadow(d, cx + (dx0 + (fv['LeftFoot'][0] + fv['RightFoot'][0]) * 0.25) * k * u, ground, u, lift * k)
     def Z(name): return fv[name][2]
 
     hips = P('Hips'); neck = P('Neck'); head = P('Head')
@@ -307,7 +322,7 @@ def render_man2(fv, scale_ref):
 
     def draw_sash_ends():
         if '_sash' not in fv: return
-        pr = lambda v: (cx + v[0] * k * u, ground - (v[1] - feet_y) * k * u)
+        pr = lambda v: (cx + (v[0] + dx0) * k * u, ground - (v[1] - feet_y) * k * u)
         chain = [pr(v) for v in fv['_sash']]
         n = len(chain)
         short = [(x - 2.4 * u, y) for x, y in chain[:max(2, int(round(n * 0.70)))]]
@@ -371,13 +386,18 @@ DRESS = (222, 40, 44); DRESS_D = (168, 22, 32); HEEL = (150, 16, 28)
 def render_woman(fv, scale_ref):
     img = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    CH = H * 0.86; ground = H * 0.955; cx = W * 0.5
+    CH = BASE_PX * 0.86; ground = H - BASE_PX * 0.045; cx = W * 0.5
     u = CH / 100.0
     k = 100.0 / scale_ref
-    feet_y = min(fv['LeftFoot'][1], fv['RightFoot'][1])
+    # V24: _lift = hauteur du pied le plus bas au-dessus du sol (vrai decollage du saltello, 0 = pose),
+    #      _dx = deplacement lateral du corps ; absents -> rendu V23 (pied le plus bas colle au sol)
+    lift = float(fv['_lift'][0]) if '_lift' in fv else 0.0
+    dx0 = float(fv['_dx'][0]) if '_dx' in fv else 0.0
+    feet_y = min(fv['LeftFoot'][1], fv['RightFoot'][1]) - lift
     def P(name):
         v = fv[name]
-        return (cx + v[0] * k * u, ground - (v[1] - feet_y) * k * u)
+        return (cx + (v[0] + dx0) * k * u, ground - (v[1] - feet_y) * k * u)
+    if '_shadow' in fv: ground_shadow(d, cx + (dx0 + (fv['LeftFoot'][0] + fv['RightFoot'][0]) * 0.25) * k * u, ground, u, lift * k)
     def Z(name): return fv[name][2]
     hips = P('Hips'); neck = P('Neck'); head = P('Head')
     lsh, lel, lwr = P('LeftArm'), P('LeftForeArm'), P('LeftHand')
@@ -410,8 +430,12 @@ def render_woman(fv, scale_ref):
         kl, kr = (min(lkn[0], rkn[0]), max(lkn[0], rkn[0]))
         hem_y = max(lkn[1], rkn[1]) + 2 * u
         flare = 12 * u + abs(kr - kl) * 0.35
-        hem = [(kl - flare, hem_y), (kl - flare * 0.35, hem_y + 3 * u), ((kl + kr) / 2, hem_y + 1 * u),
-               (kr + flare * 0.35, hem_y + 3 * u), (kr + flare, hem_y)]
+        hs = fv['_hem'] * k * u if '_hem' in fv else np.zeros(3)      # V24: balancement (x) et envol (y) de l'ourlet
+        sw = float(hs[0]); up = max(0.0, float(hs[1]))
+        flare += min(9 * u, up * 1.6 + abs(sw) * 0.35); hem_y -= min(6 * u, up * 0.9)
+        tl, tr = max(0.0, -sw) * 0.45, max(0.0, sw) * 0.45             # le cote vers lequel la jupe part se releve
+        hem = [(kl - flare + sw, hem_y - tl), (kl - flare * 0.35 + sw, hem_y + 3 * u - tl * 0.5), ((kl + kr) / 2 + sw, hem_y + 1 * u),
+               (kr + flare * 0.35 + sw, hem_y + 3 * u - tr * 0.5), (kr + flare + sw, hem_y - tr)]
         d.polygon([waist_l] + hem + [waist_r], fill=DRESS, outline=LINE)
         # volant
         d.line(hem, fill=DRESS_D, width=int(3 * u), joint='curve')
@@ -425,7 +449,7 @@ def render_woman(fv, scale_ref):
         tilt = math.atan2(head[0] - neck[0], neck[1] - head[1])
         # cheveux derriere
         for sgn in (-1, 1):
-            hx = hc[0] + sgn * r * 0.75 - math.sin(tilt) * 4 * u
+            hx = hc[0] + sgn * r * 0.75 - math.sin(tilt) * 4 * u + (float(fv['_hem'][0]) * k * u * 0.55 if '_hem' in fv else 0.0)
             d.polygon([(hc[0] + sgn * r * 0.4, hc[1] - r * 0.9), (hx + sgn * 3 * u, hc[1] + r * 0.4), (hx + sgn * 5 * u, hc[1] + r * 2.4), (hx - sgn * 2 * u, hc[1] + r * 2.6), (hc[0] + sgn * r * 0.2, hc[1] + r * 0.6)], fill=W_HAIR, outline=LINE)
         d.ellipse([hc[0] - r, hc[1] - r, hc[0] + r, hc[1] + r], fill=W_SKIN, outline=LINE, width=int(OUTL * 0.6))
         td = math.degrees(tilt)
@@ -445,7 +469,7 @@ def render_woman(fv, scale_ref):
         elif part == 'armR': arm(rsh, rel, rwr, -sgnL)
     if HANKY and '_scarf' in fv:
         # foulard simule (corde de Verlet): ruban souple qui suit la chaine de points
-        pr = lambda v: (cx + v[0] * k * u, ground - (v[1] - feet_y) * k * u)
+        pr = lambda v: (cx + (v[0] + dx0) * k * u, ground - (v[1] - feet_y) * k * u)
         chain = [pr(v) for v in fv['_scarf']]
         nn = fv.get('_n', np.array([0, 40, 0])); tw = 2 * math.pi * 3 * nn[0] / max(1, nn[1])
         n = len(chain); left, right = [], []

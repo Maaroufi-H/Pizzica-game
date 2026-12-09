@@ -27,6 +27,9 @@ const CONFIG = {
     // de transition SANS etoiles - ce n'est PAS un etat de la sequence
     TURN_TRANSITION: 700,
     DANCE_FADE: 700,            // V20: duree du fondu enchaine entre deux danses
+    // V24: VARIETA' — a ogni nuova figura (un giro sul cerchio, un'avanzata verso il centro) i danzatori
+    // passano al passo successivo della «famiglia» del passo scelto nella matrice (DANCE_VARIANTS)
+    DANCE_VARIETY: true,
     // V10: la rotation magique est TRES LENTE et fait UN SEUL tour complet
     // pendant toute la duree de l'etat — le joueur compte 1 unite, sans
     // ambiguite (avant: pirouette 1s en boucle infinie, impossible a compter)
@@ -97,6 +100,16 @@ const TUTORIAL_PAGES = [
 ];
 
 // ============================================
+// V24: INTRODUZIONE — una indicazione per pagina, dopo START. «name» = pagina dello username.
+const INTRO_PAGES = [
+    { icon: '1', html: 'Guarda attentamente la <strong>sequenza modello</strong>' },
+    { icon: '2', html: 'Memorizza ogni movimento dei danzatori' },
+    { icon: '!', warn: true, html: '<strong>ATTENZIONE:</strong> a ogni incrocio i danzatori <em>girano su se stessi</em> ✦: quella piroetta è <strong>un movimento della sequenza</strong> come tutti gli altri, contala!' },
+    { icon: '!', warn: true, html: 'La <strong>tipologia di danza</strong> (i passi di gambe e braccia) <strong>non conta</strong> nel calcolo.' },
+    { icon: '✎', name: true, html: 'Scrivi il tuo username' },
+    { icon: '😉', html: 'Il livello raggiunto viene salvato e ripreso la prossima volta <strong>quando reinserisci lo stesso username</strong>. Ricordati bene il tuo username!' }
+];
+
 // V23: INTERMEZZI — le due righe mostrate dopo ogni livello superato, prima del successivo.
 // UN solo elenco, facile da cambiare: la riga n (da 1 a 15) appare quando si supera il
 // livello n; l'ultima, dopo il 15°, saluta chi ha finito. Due frasi al massimo.
@@ -145,6 +158,9 @@ function getChar(role) {
 // La matrice est administrable (admin.html -> /dance-config.json); a defaut,
 // tout le monde danse le mouvement de base.
 // ============================================
+// V24: gli sprite «a tempo» (f…l, lui e lei) sono rifatti dalle stesse catture con tools/v24_danza.py:
+// spostamento laterale vero, gesti più ampi, saltello che stacca da terra, appoggio sul battito, ombra,
+// gonna e capelli che seguono, stessa taglia per tutti i passi -> nomi nuovi «…c@tempo» (docs/DANZA.md §10).
 // V23: tutti gli sprite di LUI sono stati ridisegnati (stessa motion capture, stessi istanti:
 // maniche lunghe bianche, colletto, gambe a due toni, lembi della fascia simulati) e hanno un nome
 // nuovo; gli sprite «a tempo» (lui e lei) durano ora ESATTAMENTE 4 battiti della musica (prima 40 ms
@@ -156,26 +172,46 @@ const MOVES = {
         { id: 'm11', img: 'm11c.webp', name: 'c — charleston lento (CMU 93_05, ×0,6)' },
         { id: 'm12', img: 'm12c.webp', name: 'd — salsa (CMU 60_01)' },
         { id: 'm13', img: 'm13b.webp', name: 'e — PIZZICA (saltelli CMU 49_02 + braccia alte CMU 55_01)' },
-        { id: 'm14', tempo: true, file: 'm14b', name: 'f — pizzica: braccia al cielo (video, a tempo)' },
-        { id: 'm15', tempo: true, file: 'm15b', name: 'g — pizzica: passo laterale (video, a tempo)' },
-        { id: 'm16', tempo: true, file: 'm16b', name: 'h — pizzica: mani ai fianchi (video, a tempo)' },
-        { id: 'm17', tempo: true, file: 'm17b', name: 'i — pizzica: fianchi e piede alzato (video, a tempo)' },
-        { id: 'm18', tempo: true, file: 'm18b', name: 'j — pizzica: braccia alte, spostamento (video, a tempo)' },
-        { id: 'm19', tempo: true, file: 'm19b', name: 'k — pizzica: saltello puntato (video, a tempo)' },
-        { id: 'm20', tempo: true, file: 'm20b', name: 'l — pizzica: MEDLEY continuo dei 6 passi (48 temps)' }
+        { id: 'm14', tempo: true, file: 'm14c', name: 'f — pizzica: braccia al cielo (video, a tempo)' },
+        { id: 'm15', tempo: true, file: 'm15c', name: 'g — pizzica: passo laterale (video, a tempo)' },
+        { id: 'm16', tempo: true, file: 'm16c', name: 'h — pizzica: mani ai fianchi (video, a tempo)' },
+        { id: 'm17', tempo: true, file: 'm17c', name: 'i — pizzica: fianchi e piede alzato (video, a tempo)' },
+        { id: 'm18', tempo: true, file: 'm18c', name: 'j — pizzica: braccia alte, spostamento (video, a tempo)' },
+        { id: 'm19', tempo: true, file: 'm19c', name: 'k — pizzica: saltello puntato (video, a tempo)' },
+        { id: 'm20', tempo: true, file: 'm20c', name: 'l — pizzica: MEDLEY continuo dei 6 passi (48 temps)' },
+        { id: 'm21', tempo: true, file: 'm21c', name: 'm — pizzica NUOVA: braccia aperte, passo incrociato (video, a tempo)' },
+        { id: 'm22', tempo: true, file: 'm22c', name: 'n — pizzica NUOVA: un braccio al cielo, mano al fianco (video, a tempo)' },
+        { id: 'm23', tempo: true, file: 'm23c', name: 'o — pizzica NUOVA: giro, braccia al cielo (video, a tempo)' },
+        { id: 'm24', tempo: true, file: 'm24c', name: 'p — pizzica NUOVA: ginocchia alte, braccia al cielo (video, a tempo)' },
+        { id: 'm25', tempo: true, file: 'm25c', name: 'q — pizzica NUOVA (passo 1 del tutorial): braccia al cielo, passi sul posto (video, a tempo)' },
+        { id: 'm26', tempo: true, file: 'm26c', name: 'r — pizzica NUOVA (passo 2 del tutorial): mani ai fianchi, apertura laterale (video, a tempo)' },
+        { id: 'm27', tempo: true, file: 'm27c', name: 's — pizzica NUOVA (passo 3 del tutorial): mani ai fianchi, passo in avanti (video, a tempo)' },
+        { id: 'm28', tempo: true, file: 'm28c', name: 't — pizzica NUOVA (passo 4 del tutorial): braccia alte, spostamento (video, a tempo)' },
+        { id: 'm29', tempo: true, file: 'm29c', name: 'u — pizzica NUOVA (passo 5 del tutorial): mani ai fianchi, saltello puntato (video, a tempo)' },
+        { id: 'm30', tempo: true, file: 'm30c', name: 'v — pizzica NUOVA (passo 6 del tutorial): mani ai fianchi, busto che si avvita (video, a tempo)' }
     ],
     woman: [
         { id: 'w4', img: 'w4b.webp', name: 'a — whirl (CMU 55_01)' },
         { id: 'w5', img: 'w5c.webp', name: 'b — salsa lenta (CMU 61_02, ×0,5)' },
         { id: 'w6', img: 'w6c.webp', name: 'c — charleston lento (CMU 93_04, ×0,6)' },
         { id: 'w7', img: 'w7c.webp', name: 'e — PIZZICA (saltelli 49_02 + braccia alte 55_01)' },
-        { id: 'w8',  tempo: true, file: 'w8b',  name: 'f — pizzica: braccia al cielo (video, a tempo)' },
-        { id: 'w9',  tempo: true, file: 'w9b',  name: 'g — pizzica: passo laterale (video, a tempo)' },
-        { id: 'w10', tempo: true, file: 'w10b', name: 'h — pizzica: mani ai fianchi (video, a tempo)' },
-        { id: 'w11', tempo: true, file: 'w11b', name: 'i — pizzica: fianchi e piede alzato (video, a tempo)' },
-        { id: 'w12', tempo: true, file: 'w12b', name: 'j — pizzica: braccia alte, spostamento (video, a tempo)' },
-        { id: 'w13', tempo: true, file: 'w13b', name: 'k — pizzica: saltello puntato (video, a tempo)' },
-        { id: 'w14', tempo: true, file: 'w14b', name: 'l — pizzica: MEDLEY continuo dei 6 passi (48 temps)' }
+        { id: 'w8',  tempo: true, file: 'w8c',  name: 'f — pizzica: braccia al cielo (video, a tempo)' },
+        { id: 'w9',  tempo: true, file: 'w9c',  name: 'g — pizzica: passo laterale (video, a tempo)' },
+        { id: 'w10', tempo: true, file: 'w10c', name: 'h — pizzica: mani ai fianchi (video, a tempo)' },
+        { id: 'w11', tempo: true, file: 'w11c', name: 'i — pizzica: fianchi e piede alzato (video, a tempo)' },
+        { id: 'w12', tempo: true, file: 'w12c', name: 'j — pizzica: braccia alte, spostamento (video, a tempo)' },
+        { id: 'w13', tempo: true, file: 'w13c', name: 'k — pizzica: saltello puntato (video, a tempo)' },
+        { id: 'w14', tempo: true, file: 'w14c', name: 'l — pizzica: MEDLEY continuo dei 6 passi (48 temps)' },
+        { id: 'w15', tempo: true, file: 'w15c', name: 'm — pizzica NUOVA: braccia aperte, passo incrociato (video, a tempo)' },
+        { id: 'w16', tempo: true, file: 'w16c', name: 'n — pizzica NUOVA: un braccio al cielo, mano al fianco (video, a tempo)' },
+        { id: 'w17', tempo: true, file: 'w17c', name: 'o — pizzica NUOVA: giro, braccia al cielo (video, a tempo)' },
+        { id: 'w18', tempo: true, file: 'w18c', name: 'p — pizzica NUOVA: ginocchia alte, braccia al cielo (video, a tempo)' },
+        { id: 'w19', tempo: true, file: 'w19c', name: 'q — pizzica NUOVA (passo 1 del tutorial): braccia al cielo, passi sul posto (video, a tempo)' },
+        { id: 'w20', tempo: true, file: 'w20c', name: 'r — pizzica NUOVA (passo 2 del tutorial): mani ai fianchi, apertura laterale (video, a tempo)' },
+        { id: 'w21', tempo: true, file: 'w21c', name: 's — pizzica NUOVA (passo 3 del tutorial): mani ai fianchi, passo in avanti (video, a tempo)' },
+        { id: 'w22', tempo: true, file: 'w22c', name: 't — pizzica NUOVA (passo 4 del tutorial): braccia alte, spostamento (video, a tempo)' },
+        { id: 'w23', tempo: true, file: 'w23c', name: 'u — pizzica NUOVA (passo 5 del tutorial): mani ai fianchi, saltello puntato (video, a tempo)' },
+        { id: 'w24', tempo: true, file: 'w24c', name: 'v — pizzica NUOVA (passo 6 del tutorial): mani ai fianchi, busto che si avvita (video, a tempo)' }
     ]
 };
 const DANCE_KEYS = ['REST', 'E_V', 'F_V', 'E_H', 'F_H', 'A', 'B', 'K', 'L', 'G', 'PIVOT', 'IDLE'];
@@ -187,10 +223,26 @@ const DANCE_KEYS = ['REST', 'E_V', 'F_V', 'E_H', 'F_H', 'A', 'B', 'K', 'L', 'G',
 //   - in attesa (menu, conto alla rovescia, fine della sequenza): mani ai fianchi (h).
 // Due soli cambi di passo per ogni avanzata, nessuno finché si resta sul cerchio. La matrice salvata
 // dall'amministrazione (/dance-config.json), se esiste, ha sempre la precedenza su questi valori.
+// V25: la matrice di base usa i PASSI NUOVI (stesso tutorial, altri momenti: sagome diverse e più movimento):
+//   - sul cerchio: un braccio al cielo, mano al fianco (n), poi ginocchia alte (p);
+//   - sulla linea: braccia aperte, passo incrociato (m), poi giro con le braccia al cielo (o);
+//   - in attesa: mani ai fianchi (h), come prima. I passi f…k restano tutti disponibili nell'amministrazione.
 const DANCE_DEFAULTS = {
-    man:   { REST: 'm18', A: 'm18', B: 'm18', K: 'm18', L: 'm18', PIVOT: 'm18', E_V: 'm19', E_H: 'm19', F_V: 'm19', F_H: 'm19', G: 'm19', IDLE: 'm16' },
-    woman: { REST: 'w12', A: 'w12', B: 'w12', K: 'w12', L: 'w12', PIVOT: 'w12', E_V: 'w8',  E_H: 'w8',  F_V: 'w8',  F_H: 'w8',  G: 'w8',  IDLE: 'w10' }
+    man:   { REST: 'm22', A: 'm22', B: 'm22', K: 'm22', L: 'm22', PIVOT: 'm22', E_V: 'm21', E_H: 'm21', F_V: 'm21', F_H: 'm21', G: 'm21', IDLE: 'm16' },
+    woman: { REST: 'w16', A: 'w16', B: 'w16', K: 'w16', L: 'w16', PIVOT: 'w16', E_V: 'w15', E_H: 'w15', F_V: 'w15', F_H: 'w15', G: 'w15', IDLE: 'w10' }
 };
+// V24: VARIETA' — famiglie di passi. Se la matrice dà a uno stato il PRIMO passo di una famiglia, le
+// figure successive dello stesso tipo usano a turno gli altri: sul cerchio braccia alte (j) poi passo
+// laterale (g); sulla linea lui saltello puntato (k) poi fianchi e piede alzato (i), lei braccia al cielo
+// (f) poi saltello puntato (k). Il turno dipende SOLO dal numero di figure già eseguite dalla coppia:
+// due coppie che eseguono la stessa sequenza ballano gli stessi passi (modello, tessera giusta, confronto).
+// La piroetta ✦ tiene il passo della figura precedente; attesa e pivot non variano.
+const DANCE_VARIANTS = {
+    man:   { m18: ['m18', 'm15'], m19: ['m19', 'm17'], m22: ['m22', 'm24'], m21: ['m21', 'm23'] },
+    woman: { w12: ['w12', 'w9'],  w8:  ['w8', 'w13'],  w16: ['w16', 'w18'], w15: ['w15', 'w17'] }
+};
+const CIRCLE_KEYS = ['REST', 'A', 'B', 'K', 'L'];
+const LINE_KEYS = ['E_V', 'E_H', 'F_V', 'F_H', 'G'];
 const DANCE_MAP = { man: {}, woman: {} };
 DANCE_KEYS.forEach(k => { DANCE_MAP.man[k] = DANCE_DEFAULTS.man[k]; DANCE_MAP.woman[k] = DANCE_DEFAULTS.woman[k]; });
 
@@ -216,21 +268,49 @@ function beatDelayMs() {
     const d = (Math.ceil(pos / beat) * beat - pos) * 1000;
     return d < 30 ? 0 : Math.min(d, 700);
 }
-function moveOf(role, key) {
-    const id = DANCE_MAP[role][key];
+// turns = { circle, line }: numero d'ordine della figura in corso per questa coppia (V24, varietà)
+function moveOf(role, key, turns) {
+    let id = DANCE_MAP[role][key];
+    const fam = CONFIG.DANCE_VARIETY && turns && DANCE_VARIANTS[role][id];
+    if (fam) {
+        const n = CIRCLE_KEYS.includes(key) ? turns.circle : LINE_KEYS.includes(key) ? turns.line : 0;
+        id = fam[Math.max(0, n) % fam.length];
+    }
     return MOVES[role].find(x => x.id === id) || MOVES[role][0];
 }
-function moveImg(role, key) {
-    const m = moveOf(role, key);
-    return m.tempo ? `${m.file || m.id}@${currentTempo().tag}.webp` : m.img;
+// V26: ASPETTO dei personaggi. '1' = attuale (sprite «…c@…»), '2' = nuovo disegno (sprite «…d@…», stessi passi,
+// stesse durate). Scelto separatamente per lui e per lei nell'amministrazione (chiave LOOK della matrice:
+// 'm1'/'m2', 'w1'/'w2' in dance-config.json), oppure provato senza salvare con l'indirizzo:
+//   ?look=2  tutti e due nuovi      ?look=21  lui nuovo, lei attuale      ?look=12  lui attuale, lei nuova
+// L'indirizzo vince sulla matrice salvata. La matrice dei passi non dipende da questa scelta.
+const DANCE_LOOK = { man: '1', woman: '1' };
+const LOOK_FROM_URL = (() => {
+    try {
+        const v = new URLSearchParams(location.search).get('look');
+        if (!v || !/^[12]{1,2}$/.test(v)) return null;
+        return { man: v[0], woman: v[v.length - 1] };
+    } catch (e) { return null; }
+})();
+if (LOOK_FROM_URL) { DANCE_LOOK.man = LOOK_FROM_URL.man; DANCE_LOOK.woman = LOOK_FROM_URL.woman; }
+function lookFile(role, file) {
+    return DANCE_LOOK[role] === '2' && /c$/.test(file) ? file.slice(0, -1) + 'd' : file;
+}
+function moveFile(m, role) {
+    return m.tempo ? `${lookFile(role, m.file || m.id)}@${currentTempo().tag}.webp` : m.img;
+}
+function moveImg(role, key, turns) {
+    return moveFile(moveOf(role, key, turns), role);
 }
 // V23: gli sprite del livello vengono chiesti in anticipo (durante il menu o l'intermezzo): al primo
 // cambio di passo sono già in memoria, il passo parte sul battito senza attendere il download
 function preloadDances() {
     const seen = new Set();
+    const ask = src => { if (!seen.has(src)) { seen.add(src); const im = new Image(); im.src = src; } };
     ['man', 'woman'].forEach(role => DANCE_KEYS.forEach(k => {
-        const src = moveImg(role, k);
-        if (!seen.has(src)) { seen.add(src); const im = new Image(); im.src = src; }
+        ask(moveImg(role, k));
+        // V24: anche gli altri passi della famiglia (varietà)
+        const fam = CONFIG.DANCE_VARIETY && DANCE_VARIANTS[role][DANCE_MAP[role][k]];
+        if (fam) fam.forEach(id => { const m = MOVES[role].find(x => x.id === id); if (m) ask(moveFile(m, role)); });
     }));
 }
 
@@ -243,6 +323,11 @@ function loadDanceConfig() {
             ['man', 'woman'].forEach(role => DANCE_KEYS.forEach(k => {
                 if (c[role] && c[role][k] && MOVES[role].some(m => m.id === c[role][k])) DANCE_MAP[role][k] = c[role][k];
             }));
+            // V26: aspetto scelto nell'amministrazione (l'indirizzo ?look= ha la precedenza)
+            if (!LOOK_FROM_URL) ['man', 'woman'].forEach(role => {
+                const v = c[role] && c[role].LOOK;
+                if (typeof v === 'string' && /^[mw][12]$/.test(v)) DANCE_LOOK[role] = v[1];
+            });
         })
         .catch(() => {});
 }
@@ -429,6 +514,8 @@ class Couple {
         this.currentState = STATE.C;
         this.wheelAngle = 0;
         this.radius = this.radiusFar;
+        // V24: numero d'ordine delle figure (giri sul cerchio / avanzate) -> varietà dei passi
+        this.danceTurns = { circle: -1, line: -1 };
 
         this.wheel = null;
         this.manWrapper = null;
@@ -444,7 +531,7 @@ class Couple {
     // nouveau apparait. Identique dans les 4 tuiles (meme instant, meme duree).
     applyDance(key) {
         if (this.danceSwapTimer) { clearTimeout(this.danceSwapTimer); this.danceSwapTimer = null; }
-        const tempoMove = moveOf('man', key).tempo || moveOf('woman', key).tempo;
+        const tempoMove = moveOf('man', key, this.danceTurns).tempo || moveOf('woman', key, this.danceTurns).tempo;
         const delay = tempoMove ? beatDelayMs() : 0;
         if (delay > 0) {
             // V21: si parte sul battito: il fondu comincia sul tempo successivo della musica
@@ -459,7 +546,7 @@ class Couple {
             if (!w) return;
             const img = w.querySelector('img.dancer:not(.dancer-ghost)');
             if (!img) return;
-            const src = moveImg(role, key);
+            const src = moveImg(role, key, this.danceTurns);
             if (img.getAttribute('src') === src) return;
             w.querySelectorAll('img.dancer-ghost').forEach(g => g.remove());
             const ghost = img.cloneNode(false);
@@ -714,6 +801,10 @@ class Couple {
         let moveMs = CONFIG.MOVE_DURATION;   // duree du deplacement CSS
         let deferred = false;                // position deja appliquee / differee
 
+        // V24 (varietà): una nuova figura comincia -> passo successivo della famiglia
+        if (spinDir(newState) !== 0) this.danceTurns.circle++;
+        else if (newState === STATE.E) this.danceTurns.line++;
+
         // V6 PRO: Reset animation classes
         this.clearAnimationClasses();
         // V24: mouvement de danse de l'etat (avant tout changement d'angle)
@@ -934,6 +1025,7 @@ class Couple {
         this.currentState = STATE.C;
         this.wheelAngle = 0;
         this.radius = this.radiusFar;
+        this.danceTurns = { circle: -1, line: -1 };
         this.applyPosition(true);
         // V6 PRO: Reset et activer animation de base
         this.clearAnimationClasses();
@@ -1060,7 +1152,7 @@ class PizzicaGame {
         });
         this.btnAdminSkip.addEventListener('click', () => this.adminSkip());
         this.updateAdminUI();
-        this.playerInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !this.btnPlay.disabled) this.beginPlay(); });
+        this.playerInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !(this.introPage >= 0) && !this.btnPlay.disabled) this.beginPlay(); });
         syncPlay();
         this.btnPlay.addEventListener('click', () => this.beginPlay());
         // V22: musica di accoglienza (menu, tutorial, nome): parte al primo gesto
@@ -1074,7 +1166,21 @@ class PizzicaGame {
             this.homeMusic.muted = false;
             this.playHomeMusic();
             this.startScreen.style.display = 'none';
+            this.showIntro(false);
         });
+        // V24: introduzione a pagine (un tocco = pagina successiva)
+        this.intro = document.getElementById('intro');
+        this.introPage = -1; this.introPages = []; this.introBusy = false; this.introShownAt = 0;
+        this.intro.addEventListener('click', (e) => { if (!e.target.closest('#intro-name')) this.nextIntro(); });
+        document.getElementById('intro-ok').addEventListener('click', () => this.nextIntro(true));
+        document.addEventListener('keydown', (e) => {
+            if (this.introPage < 0 || (e.key !== 'Enter' && e.key !== ' ')) return;
+            const onName = !!this.introPages[this.introPage].name;
+            if (onName && e.key === ' ') return;            // lo spazio si scrive nello username
+            e.preventDefault(); this.nextIntro(onName);
+        });
+        this.playerInput.addEventListener('input', () => { document.getElementById('intro-ok').disabled = this.playerName.length < 2; });
+        document.getElementById('btn-rules').addEventListener('click', () => this.showIntro(true));
         // V23: quand l'application passe a l'arriere-plan la musique se met en pause (avant, elle
         // continuait de jouer telephone verrouille) et reprend au retour
         this.pausedByHide = [];
@@ -1396,6 +1502,56 @@ class PizzicaGame {
         this.correctTileId = 0;
         this.isGameActive = true;
         this.handleTileClick(0);
+    }
+
+    // ========================================
+    // V24: INTRODUZIONE a pagine
+    // rulesOnly = riletta dal menu (bottone REGOLE): solo le regole, senza le pagine dello username
+    // ========================================
+    showIntro(rulesOnly) {
+        this.introPages = INTRO_PAGES.filter((p, i) => !rulesOnly || i < 4);
+        this.introPage = 0; this.introBusy = false;
+        const dots = document.getElementById('intro-dots');
+        dots.innerHTML = this.introPages.map(() => '<span></span>').join('');
+        this.intro.style.display = 'flex';
+        this.renderIntro();
+    }
+
+    renderIntro() {
+        const p = this.introPages[this.introPage];
+        const box = document.getElementById('intro-box');
+        const icon = document.getElementById('intro-icon');
+        icon.textContent = p.icon; icon.className = p.warn ? 'warn' : '';
+        document.getElementById('intro-text').innerHTML = p.html;
+        const nameBox = document.getElementById('intro-name');
+        nameBox.style.display = p.name ? 'flex' : 'none';
+        document.getElementById('intro-hint').style.visibility = p.name ? 'hidden' : 'visible';
+        this.intro.style.cursor = p.name ? 'default' : 'pointer';
+        if (p.name) {       // il vero campo dello username viene «prestato» a questa pagina
+            document.getElementById('intro-name-slot').appendChild(this.playerInput);
+            document.getElementById('intro-ok').disabled = this.playerName.length < 2;
+        }
+        document.querySelectorAll('#intro-dots span').forEach((d, i) => d.classList.toggle('on', i === this.introPage));
+        box.classList.remove('out'); box.classList.remove('in'); void box.offsetWidth; box.classList.add('in');
+        this.introShownAt = performance.now();
+    }
+
+    nextIntro(fromButton) {
+        if (this.introPage < 0 || this.introBusy) return;
+        const p = this.introPages[this.introPage];
+        if (p.name && (!fromButton || this.playerName.length < 2)) return;
+        if (performance.now() - this.introShownAt < 350) return;     // doppio tocco: non salta una pagina
+        this.introBusy = true;
+        const box = document.getElementById('intro-box');
+        box.classList.remove('in'); box.classList.add('out');
+        setTimeout(() => {
+            this.introBusy = false;
+            if (p.name) document.getElementById('player-box').insertBefore(this.playerInput, this.playerInfo);
+            if (this.introPage + 1 < this.introPages.length) { this.introPage++; this.renderIntro(); return; }
+            this.introPage = -1;
+            this.intro.classList.add('closing');
+            setTimeout(() => { this.intro.style.display = 'none'; this.intro.classList.remove('closing'); box.classList.remove('out'); }, 300);
+        }, 260);
     }
 
     // V22: PLAY -> prima il login del giocatore (ripresa del livello), poi la demo
@@ -2119,6 +2275,8 @@ class PizzicaGame {
 
         const tile = document.getElementById(`tile-${tileId}`);
         const resultContent = document.getElementById('result-content');
+        // nome del giocatore nei messaggi (testo protetto: finisce dentro innerHTML)
+        const who = this.playerName ? ', ' + this.playerName.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';') : '';
 
         if (tileId === this.correctTileId) {
             // VICTOIRE - V6 PRO: Feu d'artifice + messages italiens
@@ -2132,7 +2290,7 @@ class PizzicaGame {
             if (this.currentLevel >= CONFIG.MAX_LEVEL) {
                 this.result.className = 'complete';
                 resultContent.innerHTML = `
-                    <h2 style="color: #ffd700;">HAI VINTO!! 🎉</h2>
+                    <h2 style="color: #ffd700;">HAI VINTO${who}!! 🎉</h2>
                     <p>Fantastico! Hai completato tutti i ${CONFIG.MAX_LEVEL} livelli!</p>
                     <p class="level-info">Sei un vero campione della Pizzica! 🏆</p>
                 `;
@@ -2144,7 +2302,7 @@ class PizzicaGame {
             } else {
                 this.result.className = 'win';
                 resultContent.innerHTML = `
-                    <h2 style="color: #00ff00;">HAI VINTO!! 🎊</h2>
+                    <h2 style="color: #00ff00;">HAI VINTO${who}!! 🎊</h2>
                     <p>Bravissimo/a! Livello ${this.currentLevel} completato!</p>
                     <p class="level-info">Prossimo: Livello ${this.currentLevel + 1} - ${LEVELS[this.currentLevel + 1].name}</p>
                     <p style="color: var(--neon-cyan); font-size: 0.9rem;">${LEVELS[this.currentLevel + 1].music}</p>
@@ -2168,7 +2326,7 @@ class PizzicaGame {
 
             this.result.className = 'lose';
             resultContent.innerHTML = `
-                <h2 style="color: #ff0000;">SBAGLIATO!</h2>
+                <h2 style="color: #ff0000;">SBAGLIATO${who}!</h2>
                 <p>La coppia corretta era la n. ${this.correctTileId + 1}</p>
                 <p class="level-info">Rivedi il modello per riprovare!</p>
             `;
@@ -2381,7 +2539,7 @@ class PizzicaGame {
         // LES SEQUENCES SE SONT ARRETEES AU POINT DE DIVERGENCE
         // Stocker les donnees pour le replay — V23: avec la position des deux couples a cet
         // instant, pour que « Ripeti l'errore » reparte vraiment du meme endroit
-        const snap = c => c ? { wheelAngle: c.wheelAngle, close: c.radius === c.radiusClose, state: c.currentState } : null;
+        const snap = c => c ? { wheelAngle: c.wheelAngle, close: c.radius === c.radiusClose, state: c.currentState, turns: { ...c.danceTurns } } : null;
         this.divergenceData = { correctSeq, userSeq, divergenceIndex,
             demoSnap: snap(this.comparisonDemoCouple), userSnap: snap(this.comparisonUserCouple) };
 
@@ -2522,6 +2680,7 @@ class PizzicaGame {
             c.currentState = s.state;
             c.wheelAngle = s.wheelAngle;
             c.radius = s.close ? c.radiusClose : c.radiusFar;
+            if (s.turns) c.danceTurns = { ...s.turns };      // V24: «Ripeti l'errore» riparte con gli stessi passi
             c.applyDance(c.danceKeyFor(s.state));
             c.applyPosition(false, CONFIG.REWIND_DURATION);
         };

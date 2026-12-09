@@ -544,6 +544,16 @@ button:disabled {
     transition: opacity 700ms ease-in-out;
 }
 
+/* V24: gli sprite «a tempo» (nome con @) hanno tutti lo stesso riquadro, con posto sopra la testa per le
+   braccia alzate e il saltello, e i piedi a 6/160 dal bordo basso (ombra al suolo). L'immagine è quindi
+   ingrandita dell'8 % e scesa del 3,5 %: i piedi restano sul cerchio, il personaggio non rimpicciolisce. */
+.dancer[src*="@"] {
+    width: 108%;
+    height: 108%;
+    margin-left: -4%;
+    margin-top: -4.5%;
+}
+
 /* V20: fondu enchaine entre deux danses — le fantome de l'ancien mouvement
    s'estompe pendant que le nouveau apparait (memes animations, meme phase) */
 .dancer.appearing { opacity: 0; transition: none; }
@@ -1781,4 +1791,57 @@ button:disabled {
     .interlude-dancer { width: 54px; height: 54px; margin: 0 -4px; }
     #interlude-level { margin-bottom: 8px; }
     #interlude-text { font-size: 1rem; line-height: 1.4; margin-bottom: 14px; }
+}
+
+/* ============================================
+   V24: INTRODUZIONE a pagine (dopo START): una indicazione per pagina, un tocco per passare
+   ============================================ */
+#intro {
+    position: fixed; inset: 0; z-index: 45; display: none; align-items: center; justify-content: center;
+    padding: 24px; cursor: pointer;
+    background: radial-gradient(ellipse at 50% 40%, rgba(34, 14, 52, 0.93), rgba(4, 4, 12, 0.98));
+    transition: opacity 0.3s ease;
+}
+#intro.closing { opacity: 0; }
+#intro-box {
+    max-width: 440px; display: flex; flex-direction: column; align-items: center; text-align: center;
+    transition: opacity 0.26s ease, transform 0.26s ease;
+}
+#intro-box.in { animation: introIn 0.45s ease-out both; }
+#intro-box.out { opacity: 0; transform: translateX(-36px); }
+@keyframes introIn { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: translateX(0); } }
+#intro-icon {
+    width: 84px; height: 84px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 2.4rem; font-weight: bold; color: var(--neon-gold); margin-bottom: 24px;
+    border: 2px solid var(--neon-gold); box-shadow: 0 0 26px rgba(255, 215, 0, 0.35), inset 0 0 18px rgba(255, 215, 0, 0.15);
+    background: rgba(255, 215, 0, 0.07);
+}
+#intro-icon.warn { color: #ff5a7a; border-color: #ff0055; box-shadow: 0 0 26px rgba(255, 0, 85, 0.45), inset 0 0 18px rgba(255, 0, 85, 0.18); background: rgba(255, 0, 85, 0.08); }
+#intro-text {
+    font-family: Georgia, 'Times New Roman', serif; font-size: 1.3rem; line-height: 1.55; color: #fff8ea;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.85); text-wrap: balance; margin: 0 0 24px;
+}
+#intro-text strong { color: var(--neon-gold); }
+#intro-text em { color: var(--neon-cyan); }
+#intro-name { flex-direction: column; align-items: center; gap: 14px; margin-bottom: 24px; }
+#intro-ok {
+    background: linear-gradient(135deg, #ffd700, #ffb300); color: #2a1600; border: 0; border-radius: 30px;
+    padding: 12px 40px; font-size: 1.05rem; font-weight: bold; letter-spacing: 3px; cursor: pointer;
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+}
+#intro-ok:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+#intro-dots { display: flex; gap: 8px; }
+#intro-dots span { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); transition: background 0.3s, transform 0.3s; }
+#intro-dots span.on { background: var(--neon-gold); transform: scale(1.35); }
+#intro-hint { margin-top: 14px; color: var(--neon-cyan); font-size: 0.72rem; letter-spacing: 2px; text-transform: uppercase; animation: interludeHint 1.8s ease-in-out infinite; }
+#btn-rules {
+    margin-top: 8px; padding: 7px 22px; border-radius: 30px; border: 1px solid rgba(255, 215, 0, 0.7);
+    background: rgba(255, 215, 0, 0.06); color: #ffd700; font-weight: bold; letter-spacing: 2px; font-size: 0.8rem; cursor: pointer;
+}
+@media (max-height: 500px) and (orientation: landscape) {
+    #intro { padding: 10px 24px; }
+    #intro-box { max-width: 640px; }
+    #intro-icon { width: 52px; height: 52px; font-size: 1.5rem; margin-bottom: 10px; }
+    #intro-text { font-size: 1.05rem; line-height: 1.4; margin-bottom: 12px; }
+    #intro-name { flex-direction: row; margin-bottom: 12px; }
 }

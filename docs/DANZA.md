@@ -1,4 +1,4 @@
-# La danza — note tecniche (V2 → V23)
+# La danza — note tecniche (V2 → V24)
 
 Questo documento raccoglie **tutti** gli interventi sulla danza dei due personaggi,
 dal posizionamento geometrico al rendering degli sprite, fino alla pipeline di motion capture.
@@ -310,3 +310,178 @@ Il *whirl* è il peggiore sui piedi: il corpo gira davvero, `front_view` lo radd
 * La ballerina non è stata ridisegnata (solo rimessa a tempo). Nessun movimento nuovo: stessi clip, stessi istanti.
 * Lo scivolamento del whirl e la cucitura delle due salse sono nelle catture: non corretti, solo tolti dalla matrice
   di base.
+
+## 10. V24 — una danza più viva: ciò che la pipeline perdeva, rimesso nel disegno
+
+Richiesta dell'owner (09/12/2026): «la danza dei danzatori manca di dinamismo e non è molto reale; la voglio più
+dinamica e più carismatica sui vari passi predefiniti». Regola rispettata: nessuna posa inventata, le stesse catture
+(i due tutorial video del §7, stessi istanti, stessa durata di boucle), gli stessi due personaggi.
+
+### 10.1 Che cosa spegneva la danza (misure)
+
+| Difetto | Misura |
+|---|---|
+| Il bacino era centrato a ogni immagine: **nessuno spostamento laterale** | nel video il bacino si sposta di 0,22–0,35 larghezze di busto (g: 17 % dell'altezza del corpo da un lato all'altro); negli sprite V23 il centro del corpo si muoveva di 1–5 px su 160 |
+| Il piede più basso era incollato al suolo a ogni immagine: **nessuno stacco** | linea dei piedi: 0 px di scarto in tutti gli sprite (§9.4) |
+| La stima 3D del video **dimezza il rimbalzo** | distanza bacino–piedi misurata direttamente nell'immagine: ampiezza 0,19–0,51 busti; nello scheletro 3D: 0,10–0,27 (circa la metà in tutti e sei i passi) |
+| Ossa «a fisarmonica» | la lunghezza 3D di busto, cosce, braccia cambiava da un'immagine all'altra; in f il personaggio si accorciava di un quarto in alcuni fotogrammi (busto «inclinato verso la camera» per errore di profondità) |
+| Taglia diversa da un passo all'altro | ogni sprite era normalizzato sul proprio ingombro: dai capelli alle suole lui misurava 150 px con le mani ai fianchi (g, h, i, k) e 142 px con le braccia alzate (f, j): il 6 % in meno, a ogni fondu j ↔ k |
+| Appoggio fuori battito | l'immagine 0 della boucle era un istante qualsiasi del passo: il cambio «sul battito» (§7) metteva sul tempo un momento a caso |
+| Sempre lo stesso passo | sul cerchio un solo passo (j) per tutta la sequenza, sulla linea uno solo: la stessa boucle di 2,5 s ripetuta |
+| Gonna rigida | un trapezio che seguiva solo le ginocchia; niente che reagisse ai saltelli tranne foulard e fascia |
+
+Il tutorial è ballato «da lezione», piano: nei due video non esistono finestre molto più energiche che si richiudano in
+boucle senza giri del corpo (energia dei passi scelti 1,3–1,8; il massimo senza giri è 2,1; il pezzo davvero ballato,
+a 190–215 s, contiene giri completi che la vista frontale non sa rendere — §6, «un matto che gira»).
+
+### 10.2 Che cosa fa `tools/v24_danza.py` (stesse boucle, stessi istanti)
+
+1. **Spostamento laterale vero** (`lateral`): posizione orizzontale del bacino letta nell'immagine, in larghezze di
+   busto (il busto locale: il ballerino può avvicinarsi alla camera), attorno alla media di una boucle; al massimo
+   14 % dell'altezza. Il verso è controllato sullo scheletro (lo scheletro del gioco è lo specchio dell'immagine).
+2. **Ossa di lunghezza costante** (mediana della boucle) e busto con al massimo `Z_LEAN` = 0,18 di inclinazione verso
+   la camera; se il bacino scende più del 4,5 % sotto la sua quota mediana (5 immagini, solo in f), i piedi vengono
+   riallontanati e il ginocchio ricalcolato (cinematica inversa a due ossa, stesso piano della gamba).
+3. **Ampiezza** (`exaggerate`): ogni osso ruota attorno alla sua direzione media della boucle; lo scarto angolare è
+   moltiplicato — cosce e gambe ×1,35, braccia ×1,30, busto ×1,45 — con al massimo 28° aggiunti. Stesso gesto, stessi
+   tempi, più ampio; resta sotto l'ampiezza misurata nell'immagine (che è il doppio di quella dello scheletro 3D).
+4. **Saltello** (`add_lift`): quando il bacino sale sopra la sua quota bassa (12° percentile), il corpo stacca da terra
+   di 1,15 × quella salita; se nel punto più alto lo stacco resta sotto il 4,5 % dell'altezza il fattore sale (fino a
+   ×3) per arrivarci — la pizzica è un passo saltellato —, e non supera mai il 7,5 %. I **tempi** del rimbalzo sono
+   quelli della cattura; l'**altezza** dello stacco è ricostruita (a 640 px il video non permette di misurarla:
+   1 px ≈ 0,7 cm). Stacco massimo: f 7,5 %, k 4,6 %, i 4,5 %, g 4,4 %, j 4,4 %, h 4,0 % dell'altezza del corpo.
+5. **Appoggio sul battito** (`beat_align`): la boucle è ruotata perché il punto più basso del rimbalzo cada
+   sull'immagine 0, quindi sul battito (componente a 4 cicli per boucle della quota del bacino, o a 2 cicli se è
+   quella dominante: passo i).
+6. **Ombra al suolo** dentro lo sprite (`ground_shadow`): si restringe e schiarisce quando il corpo stacca; essendo
+   nel disegno è sempre in fase col passo. **Gonna e capelli** (`add_hem`): l'orlo è un pendolo appeso al bacino
+   (stessa corda di Verlet del foulard, 4 punti): oscilla di lato, si apre e si alza nei saltelli. Foulard e lembi
+   della fascia sono risimulati sul movimento nuovo (bacino che si sposta e stacca); il foulard pesa di più
+   (gravità ×1,2 invece di ×0,45: con i saltelli veri la seta leggerissima restava in aria e si annodava).
+7. **Stessa taglia per tutti i passi**: una sola scala e un solo riquadro di ritaglio (447 px della tela di resa →
+   160): lui misura 129–132 px dai capelli alle suole in tutti i passi, piedi a 154/160 (6 px per l'ombra), braccia
+   alzate + saltello fino a 152 px. Nel gioco gli sprite «a tempo» sono mostrati al 108 %, scesi del 3,5 %
+   (`.dancer[src*="@"]` in `style.css`): i piedi restano sul cerchio e il corpo misura l'equivalente di 141 px su 160,
+   cioè la taglia che aveva prima con le braccia alzate (142), il 6 % in meno di quella con le mani ai fianchi (150).
+   Di più non entra: nel punto alto del cerchio la testa del danzatore è a 3 px dal bordo della tessera.
+
+Sprite: `m14c…m20c@tempo`, `w8c…w14c@tempo` (56 file, nomi nuovi per la cache di 24 h). Il renderer
+(`bvh_dancer.py`) legge le nuove chiavi `_lift`, `_dx`, `_shadow`, `_hem`; senza di esse la resa è identica alla V23.
+Durate esatte e medley (48 battiti) come in V23.
+
+### 10.3 Nel gioco: varietà dei passi
+
+`DANCE_VARIANTS` (`game.js`): se la matrice dà a uno stato il **primo passo di una famiglia**, le figure successive
+dello stesso tipo usano a turno gli altri — sul cerchio **j** braccia alte poi **g** passo laterale; sulla linea lui
+**k** saltello puntato poi **i** fianchi e piede alzato, lei **f** braccia al cielo poi **k** saltello puntato.
+Una «figura» è un giro sul cerchio (quarto, mezzo, tre quarti) o un'avanzata completa (andata, incrocio, ritorno); la
+piroetta ✦ tiene il passo della figura precedente (nessun cambio mentre gira). Il turno dipende **solo** dal numero di
+figure già eseguite dalla coppia (`Couple.danceTurns`, azzerato da `reset()`): modello, tessera giusta e le due coppie
+del confronto ballano gli stessi passi; «Ripeti l'errore» riparte con gli stessi turni. `CONFIG.DANCE_VARIETY = false`
+spegne tutto. La matrice dell'amministrazione resta padrona: un passo che non apre una famiglia non varia.
+
+### 10.4 Che cosa è stato scartato, e perché
+
+* **Rimbalzo in CSS sul battito** (translate dell'immagine): il passo dello sprite ha già il suo rimbalzo; un secondo
+  rimbalzo sovrapposto, con un'altra fase, dà proprio l'effetto «meccanico» già rifiutato (§3). L'ombra è nel disegno
+  per la stessa ragione.
+* **Finestre più energiche degli stessi video**: guadagno piccolo (energia 2,1 contro 1,8) e passi quasi uguali a g.
+* **Il pezzo ballato a piena velocità** (training, 190–215 s): giri completi del corpo → vista frontale inservibile.
+* **Più immagini al secondo**: gli sprite sono già a 25 img/s; il difetto non era la fluidità ma l'ampiezza.
+* **Danze CMU (a–e)**: non rifatte (non sono nella matrice di base; quelle di lei non sono riproducibili dalle
+  sorgenti riscaricate, §9.2). Restano nel vecchio riquadro, senza ombra.
+
+### 10.5 Limiti noti
+
+* Lo stacco da terra è ricostruito, non misurato (vedi punto 4).
+* I passi restano quelli di un tutorial: più ampi e più rimbalzati, ma non una pizzica di piazza a piena velocità.
+  Per andare oltre serve una sorgente nuova (un vero ballerino ripreso di fronte, camera fissa, senza giri).
+* Lo scivolamento del piede d'appoggio cresce un poco con l'ampiezza delle gambe; lo spostamento laterale vero lo
+  compensa in g e j.
+
+## 11. V25 — passi nuovi dallo stesso video (non gli stessi passi più ampi)
+
+**Perché.** Riscontro sulla V24: «i movimenti non sono cambiati rispetto all'ultima versione». Misurato alla
+taglia del gioco (ballerino alto 60–90 px), l'ampiezza aggiunta dalla V24 sposta la sagoma di pochi pixel: è
+vero, non si vede. Quello che l'occhio vede a quella taglia è la **sagoma** (dove sono le braccia, se una gamba
+parte di lato) e **quanta parte della sagoma cambia** da un istante all'altro.
+
+**La sorgente.** Il video indicato (`Dd9JeAhmwas`, «Tutorial 8 passi fondamentali nella pizzica», 60 s, 360×640)
+è lo stesso di `pose_basic.npz`, da cui venivano già j (26,0 s) e k (32,9 s). È adatto alla cattura: ballerino
+di fronte, corpo intero, camera fissa, sfondo fermo. Limiti: ballato «da lezione» (un ciclo di passo = 1,3–1,4 s),
+e tra 46,5 e 52 s il ballerino gira su se stesso (di schiena la posa è meno sicura). Il video serve solo a
+misurare la posa: non è nel repository.
+
+**I passi scelti** (`tools/v25_passi.py`; finestra = UN ciclo, ripetuto due volte nei 4 battiti):
+
+| passo | lui / lei | inizio | immagini | che cosa si vede |
+|---|---|---|---|---|
+| m — braccia aperte, passo incrociato | `m21` / `w15` | 57,83 s | 42 | braccia in croce, una gamba lanciata di lato |
+| n — un braccio al cielo, mano al fianco | `m22` / `w16` | 40,73 s | 39 | sagoma asimmetrica, il busto si avvita |
+| o — giro, braccia al cielo | `m23` / `w17` | 47,60 s | 42 | passo largo, il corpo passa di profilo |
+| p — ginocchia alte, braccia al cielo | `m24` / `w18` | 43,50 s | 41 | simile a j per le braccia, gambe più vive |
+
+**Misura alla taglia del gioco** (80 px, @96; parte della sagoma che cambia tra due immagini / tra due istanti
+lontani un quarto di boucle): vecchio j 17 % / 82 %, vecchio k 8 % / 30 %; m 19 % / 63 %, n 21 % / 91 %,
+o 37 % / 95 %, p 23 % / 99 %. Il guadagno più netto è sulla linea (k → m: da 8 a 19 %, sagoma larga 62 px
+invece di 34). Sul cerchio j → n il movimento cresce poco (17 → 21 %): la differenza è la sagoma.
+
+**Motore.** Quello della V24, stessa scala e stesso riquadro (ricalcolati dai sei passi V24: i 56 sprite esistenti
+non cambiano). Solo per questi passi lo stacco da terra e lo spostamento laterale possono essere più grandi
+(`BOOST`); per i passi a braccia alte lo stacco è poi ridotto finché le mani restano nel riquadro (o e p: 2 %
+dell'altezza, n: 4 %, m: 7 %).
+
+**Difetti noti.** (1) Nel giro (o) il corpo è disegnato sempre di fronte: nei momenti di profilo il busto si
+stringe; è la cattura, non un `rotateY`. (2) Lei, passo o: il foulard teso tra le mani alte passa davanti al viso.
+(3) Lei, passo m: il foulard ha un piccolo scatto alla chiusura della boucle (1,6 segmenti).
+
+**Tutto il tutorial (richiesta: «tutte le danze del video, una decina»).** Il video mostra dieci passi, ognuno
+per pochi secondi; ognuno è ora un passo dell'amministrazione, col suo numero nel nome («tutorial passo N»):
+
+| N | secondi nel video | passo | lui / lei | finestra | sagoma che cambia (80 px, lui) |
+|---|---|---|---|---|---|
+| 1 | 5–14,5 | q — braccia al cielo, passi sul posto | `m25` / `w19` | 8,17 s, 42 | 8 % (il più fermo) |
+| 2 | 15–18,5 | r — mani ai fianchi, apertura laterale | `m26` / `w20` | 15,53 s, 43 | 14 % |
+| 3 | 18,5–24,5 | s — mani ai fianchi, passo in avanti | `m27` / `w21` | 19,80 s, 44 | 16 % |
+| 4 | 25–31 | t — braccia alte, spostamento (lo stesso passo di j) | `m28` / `w22` | 28,83 s, 42 | 18 % |
+| 5 | 32–37 | u — mani ai fianchi, saltello puntato (lo stesso passo di k) | `m29` / `w23` | 32,60 s, 42 | 11 % |
+| 6 | 37–39,5 | v — mani ai fianchi, busto che si avvita | `m30` / `w24` | 37,07 s, 44 | 22 % |
+| 7 | 40–43 | n | `m22` / `w16` | 40,73 s, 39 | 21 % |
+| 8 | 43–46,5 | p | `m24` / `w18` | 43,50 s, 41 | 23 % |
+| 9 | 46,5–52 | o | `m23` / `w17` | 47,60 s, 42 | 37 % |
+| 10 | 53–60 | m | `m21` / `w15` | 57,83 s, 42 | 19 % |
+
+Nessun passo è stato scartato. Riserve: il passo 9 è un giro completo (corpo disegnato sempre di fronte), il
+passo 6 avvita il busto fino al profilo (in quegli istanti le braccia passano dietro il corpo e il busto si
+stringe), il passo 1 è quasi fermo, i passi 4 e 5 sono gli stessi di j e k ritagliati su un ciclo solo.
+
+**Matrice di base** (`DANCE_DEFAULTS`, uguale in `admin.html`): cerchio n, linea m, attesa h; con la varietà
+(`DANCE_VARIANTS`) le figure successive alternano n/p sul cerchio e m/o sulla linea. La matrice salvata
+dall'amministrazione (`dance-config.json`) ha la precedenza.
+
+## 12. V26 — aspetto 2 dei personaggi, a scelta (l'aspetto attuale resta)
+
+**Il difetto dei pantaloni (aspetto 1).** `render_man2` (V23) disegnava le gambe a due toni *secondo la profondità*:
+la gamba «dietro» quasi nera, quella «davanti» blu. La profondità (z) è stimata dalla posa sul video ed è la misura
+più rumorosa: in una boucle di 4 battiti le due gambe si scambiano di posto da 4 a 12 volte (passo o: 12; passi m, s,
+u: 8), a volte per una sola immagine (passo s, immagini 14–16). A ogni scambio i due toni si invertono: la stessa
+gamba passa da nera a blu a nera. Non è il gioco (dissolvenza, CSS, WebP): è nel disegno, quindi resta com'è
+nell'aspetto 1 e viene corretto nell'aspetto 2.
+
+**Aspetto 2** (`tools/v26_aspetto2.py`: `render_man3`, `render_woman2`; stessi motori V24/V25, stessa scala, stesso
+riquadro, stesse pose e durate; file `<id>d@<tempo>.webp`):
+- *gambe di lui*: un tono per gamba, fisso; l'ordine di disegno viene dalla differenza di profondità lisciata sulla
+  boucle, con isteresi (`stable_sign`): niente scambi di una sola immagine;
+- *lui*: arti affusolati (coscia > polpaccio, braccio > avambraccio), vita più stretta delle spalle, testa più
+  piccola (raggio 9,6 → 8,7), mani a palmo con pollice (prima: quattro dita aperte), scarpe orientate (la punta
+  scende quando il piede stacca);
+- *lei*: gonna lunga a metà polpaccio che parte dai fianchi; l'orlo ha un punto per gamba e la stoffa pende dal
+  ginocchio (un ginocchio alto alza l'orlo da quel lato, un piede alzato dietro resta nascosto): le gambe escono
+  dall'orlo; vita segnata, arti affusolati, scarpe orientate, testa più piccola (9,2 → 8,4). Foulard identico.
+
+**La scelta.** `DANCE_LOOK = { man, woman }` in `game.js` ('1' attuale, '2' nuovo). `lookFile()` cambia il suffisso
+`c` → `d` dei soli sprite a tempo. Sorgenti, in ordine di precedenza: l'indirizzo (`?look=2`, `?look=21` lui nuovo,
+`?look=12` lei nuova), poi la matrice salvata (`dance-config.json`: `man.LOOK = 'm1'|'m2'`, `woman.LOOK = 'w1'|'w2'`),
+poi il valore di base '1'. La chiave `LOOK` passa la validazione esistente di `deploy/server.mjs` (chiave maiuscola,
+valore `[mw]` + cifra) e finisce anche nello storico: il server non è stato modificato. I passi (matrice) non
+dipendono dall'aspetto. I passi a–e (CMU, non a tempo) e gli sprite fissi non hanno un aspetto 2.

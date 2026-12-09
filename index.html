@@ -7,7 +7,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#0a0a0a">
     <title>Pizzica Master</title>
-    <link rel="stylesheet" href="style.css?v=2300">
+    <link rel="stylesheet" href="style.css?v=2600">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-192.png">
@@ -59,7 +59,24 @@
         <div id="start-box">
             <h1>Pizzica Master</h1>
             <button id="btn-start">&#9654; START PIZZICA GAME</button>
-            <div id="start-credits">Designed by Hatem Maaroufi<small>V2 (09-2026)</small></div>
+            <div id="start-credits">Designed by Hatem Maaroufi<small>(2026)</small></div>
+        </div>
+    </div>
+
+    <!-- ============================================
+         V24: INTRODUZIONE a pagine — una sola indicazione per pagina, un tocco per passare
+         alla successiva (regole, poi username, poi il promemoria); testi in INTRO_PAGES (game.js)
+         ============================================ -->
+    <div id="intro" style="display: none;" role="dialog" aria-live="polite">
+        <div id="intro-box">
+            <div id="intro-icon"></div>
+            <p id="intro-text"></p>
+            <div id="intro-name" style="display: none;">
+                <div id="intro-name-slot"></div>
+                <button id="intro-ok" disabled>AVANTI</button>
+            </div>
+            <div id="intro-dots"></div>
+            <div id="intro-hint">tocca per continuare</div>
         </div>
     </div>
 
@@ -67,23 +84,6 @@
          ECRAN D'ACCUEIL (avec demo en arret)
          ============================================ -->
     <div id="home-screen">
-        <!-- Instructions a gauche -->
-        <aside id="instructions-panel">
-            <h3>REGOLE DEL GIOCO</h3>
-            <div class="instruction-item">
-                <span class="icon">1</span>
-                <p>Guarda attentamente la <strong>sequenza modello</strong></p>
-            </div>
-            <div class="instruction-item">
-                <span class="icon">2</span>
-                <p>Memorizza ogni movimento dei danzatori</p>
-            </div>
-            <div class="instruction-item warning">
-                <span class="icon">!</span>
-                <p><strong>ATTENZIONE:</strong> a ogni incrocio i danzatori <em>girano su se stessi</em> ✦: quella piroetta &egrave; <strong>un movimento della sequenza</strong> come tutti gli altri, contala! La <strong>tipologia di danza</strong> (i passi di gambe e braccia) <strong>non conta</strong> nel calcolo.</p>
-            </div>
-        </aside>
-
         <!-- Zone centrale avec demo -->
         <main id="home-main">
             <!-- V22: finche' il browser tiene la musica muta (nessun gesto ancora) -->
@@ -101,7 +101,7 @@
             <!-- V22: nome del giocatore (progresso salvato e ripreso) -->
             <div id="player-box">
                 <input type="text" id="player-name" placeholder="Il tuo username" maxlength="24" autocomplete="nickname" spellcheck="false">
-                <div id="player-info">Scrivi il tuo username: il livello raggiunto viene salvato e ripreso la prossima volta <b>quando reinserisci lo stesso username</b>. Ricordati bene il tuo username &#128521;</div>
+                <div id="player-info"></div>
             </div>
             <!-- V22: profilo di debug hatem_admin -->
             <div id="admin-panel" style="display: none;">
@@ -112,8 +112,9 @@
             </div>
             <button id="btn-play" disabled>PLAY</button>
             <button id="btn-tutorial">TUTORIAL</button>
+            <button id="btn-rules">REGOLE</button>
             <!-- V18: signature sous le menu initial -->
-            <div id="credits">Designed by Hatem Maaroufi<small>V2 (09-2026)</small></div>
+            <div id="credits">Designed by Hatem Maaroufi<small>(2026)</small></div>
         </main>
     </div>
 
@@ -227,6 +228,6 @@
     <div id="fireworks-container"></div>
 
 
-    <script src="game.js?v=2300"></script>
+    <script src="game.js?v=2600"></script>
 </body>
 </html>
