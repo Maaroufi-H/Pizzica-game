@@ -114,11 +114,7 @@ const server = createServer(async (req, res) => {
         }
         // V24: sauvegarde de la matrice des mouvements (admin), token obligatoire
         if (req.method === 'POST' && req.url === '/api/dance-config') {
-            const token = process.env.ADMIN_TOKEN || '';
-            if (!token || req.headers['x-admin-token'] !== token) {
-                res.writeHead(401, { 'Content-Type': 'text/plain' }).end('token non valido');
-                return;
-            }
+            // V31: salvataggio SENZA token, fino a nuovo ordine dell'owner (10/12/2026)
             let body = '';
             req.on('data', (c) => { body += c; if (body.length > 20000) req.destroy(); });
             req.on('end', async () => {

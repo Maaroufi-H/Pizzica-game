@@ -44,13 +44,12 @@
 
     <div class="help">
         <b>Come funziona.</b> La matrice qui sotto è quella <b>attiva nel gioco</b> (file <code>dance-config.json</code>, letto da tutte le versioni).
-        Modifica i menu, dai un <b>nome</b> alla matrice e premi <b>Salva la matrice</b>: serve il <b>token amministratore</b> (32 caratteri, file
-        <code>ADMIN_TOKEN.txt</code> nella cartella <code>Pizzica-game-keys</code>; senza token corretto il server risponde 401 e nulla viene salvato).
+        Modifica i menu, dai un <b>nome</b> alla matrice e premi <b>Salva la matrice</b>. (V31: nessun token richiesto, fino a nuovo ordine.)
         <b>Ricarica dal server</b> rilegge la matrice attiva (annulla le modifiche non salvate). <b>Valori di base</b> rimette il whirl ovunque (non salva).
         Ogni salvataggio finisce nello <b>storico</b> in fondo: da lì puoi <b>riprendere</b> una vecchia matrice nell'editor e poi salvarla di nuovo.
     </div>
     <div class="bar">
-        <input type="password" id="token" placeholder="token amministratore (32 caratteri)">
+        <input type="hidden" id="token" value="-">
         <input type="text" id="name" placeholder="nome della matrice (es. x10409)" maxlength="40">
         <button id="btn-save" disabled>Salva la matrice</button>
         <button class="sec" id="btn-load" title="Rilegge la matrice attiva salvata sul server (annulla le modifiche non salvate)">Ricarica dal server</button>
@@ -65,6 +64,8 @@
         <div style="margin-top:8px">
             Lui: <select id="look-man"><option value="1">Attuale</option><option value="2">Nuovo</option></select>
             &nbsp; Lei: <select id="look-woman"><option value="1">Attuale</option><option value="2">Nuovo</option></select>
+            &nbsp; <button id="btn-apply" style="background:#ffd700;color:#2a1600;font-weight:bold;border:0;border-radius:20px;padding:8px 22px;cursor:pointer">APPLICA</button>
+            <span style="font-size:.8rem;color:#aaa">salva e apre il gioco con i ballerini scelti</span>
         </div>
     </div>
 
@@ -184,7 +185,7 @@
             const { role, key } = e.target.dataset;
             config[role][key] = e.target.value;
             e.target.nextElementSibling.src = imgOf(role, e.target.value);
-            $('#btn-save').disabled = !$('#token').value;
+            $('#btn-save').disabled = false;
         }));
         $('#cards').innerHTML = ['man', 'woman'].map(role => MOVES[role].map(m =>
             `<div class="card"><img src="${imgOf(role, m.id)}" alt=""><b>${role === 'man' ? 'Lui' : 'Lei'}</b>${m.name}</div>`).join('')).join('');
@@ -201,7 +202,7 @@
             $('#hist-body').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
                 const e = h[+b.dataset.i];
                 ['man', 'woman'].forEach(role => STATES.forEach(([k]) => { config[role][k] = (e[role] && e[role][k]) || DEFAULTS[role][k]; }));
-                readLook(e); showLook(); $('#name').value = e.name; render(); $('#btn-save').disabled = !$('#token').value;
+                readLook(e); showLook(); $('#name').value = e.name; render(); $('#btn-save').disabled = false;
                 say(`Matrice «${e.name}» ripresa nell'editor: premi «Salva la matrice» per renderla attiva.`); window.scrollTo(0, 0);
             }));
         } catch (e) { $('#hist-body').textContent = 'Storico non disponibile: ' + e.message; }
@@ -218,15 +219,12 @@
             } else say('Nessuna matrice salvata: valori di base.');
         } catch (e) { say('Impossibile leggere la matrice: ' + e.message); }
         showLook(); render();
-        $('#btn-save').disabled = !$('#token').value;
+        $('#btn-save').disabled = false;
         loadHistory();
     }
     async function save() {
-        const token = $('#token').value.trim();
-        if (!token) { say('Inserisci il token.'); return; }
-        localStorage.setItem('pizzica-admin-token', token);
         const name = $('#name').value.trim() || 'senza nome';
-        const r = await fetch('/api/dance-config', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token }, body: JSON.stringify({ ...withLook(), name }) });
+        const r = await fetch('/api/dance-config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...withLook(), name }) });
         if (r.ok) {
             const saved = await r.json();
             const lk = role => (saved[role] && saved[role].LOOK === LOOK_PREFIX[role] + '2') ? 'nuovo' : 'attuale';
@@ -237,9 +235,11 @@
             a.style.cssText = 'margin-left:10px;color:#ffd700;font-weight:bold';
             $('#msg').appendChild(a);
             loadHistory();
+            return true;
         }
         else if (r.status === 401) say('NON salvata: token non valido. Il token amministratore ha 32 caratteri e si trova nel file ADMIN_TOKEN.txt (cartella Pizzica-game-keys).');
         else say(`NON salvata: errore ${r.status}: ${await r.text()}`);
+        return false;
     }
     async function loadPlayers() {
         const token = $('#token').value.trim();
@@ -259,10 +259,13 @@
     $('#btn-players').addEventListener('click', loadPlayers);
     $('#btn-load').addEventListener('click', load);
     $('#btn-save').addEventListener('click', save);
+    // V31: APPLICA = salva la matrice con l'aspetto scelto, poi ricarica sul gioco con i ballerini nel nuovo aspetto
+    $('#btn-apply').addEventListener('click', async () => {
+        const ok = await save();
+        if (ok) location.href = `/?look=${look.man}${look.woman}&t=${Date.now()}`;
+    });
     $('#btn-reset').addEventListener('click', () => { config = JSON.parse(JSON.stringify(DEFAULTS)); look.man = look.woman = '1'; showLook(); render(); say('Valori di base ripristinati (non ancora salvati).'); });
-    ['man', 'woman'].forEach(role => $('#look-' + role).addEventListener('change', e => { look[role] = e.target.value; render(); $('#btn-save').disabled = !$('#token').value; }));
-    $('#token').addEventListener('input', () => { $('#btn-save').disabled = !$('#token').value; });
-    $('#token').value = localStorage.getItem('pizzica-admin-token') || '';
+    ['man', 'woman'].forEach(role => $('#look-' + role).addEventListener('change', e => { look[role] = e.target.value; render(); $('#btn-save').disabled = false; }));
     load();
     if ($('#token').value) loadPlayers();
     </script>
