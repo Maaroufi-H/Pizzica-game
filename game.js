@@ -305,8 +305,9 @@ const LOOK_FROM_URL = (() => {
         return { man: v[0], woman: v[v.length - 1] };
     } catch (e) { return null; }
 })();
-// V27: scelta del giocatore (pulsante BALLERINI nel menu), ricordata sul telefono; vince sulla matrice
-const LOOK_FROM_PLAYER = (() => { try { const v = localStorage.getItem('pizzica-look'); return /^[12]$/.test(v) ? v : null; } catch (e) { return null; } })();
+// V27: scelta del giocatore (pulsante BALLERINI nel menu). V30: vale solo per la sessione aperta
+// (sessionStorage): a ogni nuova apertura del gioco vince l'aspetto scelto nell'amministrazione.
+const LOOK_FROM_PLAYER = (() => { try { const v = sessionStorage.getItem('pizzica-look'); return /^[12]$/.test(v) ? v : null; } catch (e) { return null; } })();
 if (LOOK_FROM_PLAYER) { DANCE_LOOK.man = DANCE_LOOK.woman = LOOK_FROM_PLAYER; }
 if (LOOK_FROM_URL) { DANCE_LOOK.man = LOOK_FROM_URL.man; DANCE_LOOK.woman = LOOK_FROM_URL.woman; }
 function lookLabel() { return 'BALLERINI: ' + (DANCE_LOOK.man === '2' && DANCE_LOOK.woman === '2' ? 'NUOVI' : 'ATTUALI'); }
@@ -1233,7 +1234,7 @@ class PizzicaGame {
             btnLook.addEventListener('click', () => {
                 const v = (DANCE_LOOK.man === '2' && DANCE_LOOK.woman === '2') ? '1' : '2';
                 DANCE_LOOK.man = DANCE_LOOK.woman = v;
-                try { localStorage.setItem('pizzica-look', v); } catch (e) {}
+                try { sessionStorage.setItem('pizzica-look', v); } catch (e) {}
                 btnLook.textContent = lookLabel();
                 preloadDances();
             });
@@ -1288,7 +1289,10 @@ class PizzicaGame {
         window.addEventListener('orientationchange', onViewportChange);
 
         // V24: matrice des mouvements administree (racine du site)
-        loadDanceConfig().then(() => { if (this.previewCouple) this.previewCouple.applyDance('IDLE'); preloadDances(); });
+        loadDanceConfig().then(() => {
+            if (this.previewCouple) this.previewCouple.applyDance('IDLE'); preloadDances();
+            const b = document.getElementById('btn-look'); if (b) b.textContent = lookLabel();   // V30: etichetta dopo la matrice
+        });
     }
 
     remeasureAllCouples() {

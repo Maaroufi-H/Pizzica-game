@@ -227,7 +227,17 @@
         localStorage.setItem('pizzica-admin-token', token);
         const name = $('#name').value.trim() || 'senza nome';
         const r = await fetch('/api/dance-config', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token }, body: JSON.stringify({ ...withLook(), name }) });
-        if (r.ok) { say(`Salvata ✓ «${name}» — è ora la matrice attiva del gioco (ricarica la pagina del gioco).`); loadHistory(); }
+        if (r.ok) {
+            const saved = await r.json();
+            const lk = role => (saved[role] && saved[role].LOOK === LOOK_PREFIX[role] + '2') ? 'nuovo' : 'attuale';
+            say(`Salvata ✓ «${name}» — matrice attiva. Aspetto salvato: lui ${lk('man')}, lei ${lk('woman')}.`);
+            // V30: apre il gioco con l'aspetto appena salvato (l'indirizzo vince su ogni altra scelta)
+            const a = document.createElement('a');
+            a.href = `/?look=${look.man}${look.woman}&t=${Date.now()}`; a.target = '_blank'; a.textContent = ' ▶ Apri il gioco con questi ballerini';
+            a.style.cssText = 'margin-left:10px;color:#ffd700;font-weight:bold';
+            $('#msg').appendChild(a);
+            loadHistory();
+        }
         else if (r.status === 401) say('NON salvata: token non valido. Il token amministratore ha 32 caratteri e si trova nel file ADMIN_TOKEN.txt (cartella Pizzica-game-keys).');
         else say(`NON salvata: errore ${r.status}: ${await r.text()}`);
     }
