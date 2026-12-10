@@ -1830,6 +1830,10 @@ button:disabled {
     box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
 }
 #intro-ok:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+#intro-back {
+    margin-top: 16px; padding: 8px 22px; border-radius: 30px; border: 1px solid rgba(0, 255, 255, 0.55);
+    background: rgba(0, 255, 255, 0.06); color: var(--neon-cyan); font-weight: bold; letter-spacing: 2px; font-size: 0.8rem; cursor: pointer;
+}
 #intro-dots { display: flex; gap: 8px; }
 #intro-dots span { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); transition: background 0.3s, transform 0.3s; }
 #intro-dots span.on { background: var(--neon-gold); transform: scale(1.35); }

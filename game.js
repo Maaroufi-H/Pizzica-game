@@ -1211,8 +1211,14 @@ class PizzicaGame {
         this.intro = document.getElementById('intro');
         this.introPage = -1; this.introPages = []; this.introBusy = false; this.introShownAt = 0;
         this.introTimers = []; this.introCouple = null;
-        this.intro.addEventListener('click', (e) => { if (!e.target.closest('#intro-name')) this.nextIntro(); });
+        this.intro.addEventListener('click', (e) => { if (!e.target.closest('#intro-name') && !e.target.closest('#intro-back')) this.nextIntro(); });
         document.getElementById('intro-ok').addEventListener('click', () => this.nextIntro(true));
+        // V29: pagina precedente (bottone, o freccia sinistra / Backspace fuori dal campo del nome)
+        document.getElementById('intro-back').addEventListener('click', (e) => { e.stopPropagation(); this.prevIntro(); });
+        document.addEventListener('keydown', (e) => {
+            if (this.introPage < 0 || (e.key !== 'ArrowLeft' && e.key !== 'Backspace') || e.target === this.playerInput) return;
+            e.preventDefault(); this.prevIntro();
+        });
         document.addEventListener('keydown', (e) => {
             if (this.introPage < 0 || (e.key !== 'Enter' && e.key !== ' ')) return;
             const onName = !!this.introPages[this.introPage].name;
@@ -1604,9 +1610,26 @@ class PizzicaGame {
             document.getElementById('intro-ok').disabled = this.playerName.length < 2;
         }
         document.querySelectorAll('#intro-dots span').forEach((d, i) => d.classList.toggle('on', i === this.introPage));
+        document.getElementById('intro-back').style.visibility = this.introPage > 0 ? 'visible' : 'hidden';
         this.startIntroAnim(p.anim);
         box.classList.remove('out'); box.classList.remove('in'); void box.offsetWidth; box.classList.add('in');
         this.introShownAt = performance.now();
+    }
+
+    // V29: torna alla pagina precedente (anche dalla pagina dello username, senza perdere il nome scritto)
+    prevIntro() {
+        if (this.introPage <= 0 || this.introBusy) return;
+        if (performance.now() - this.introShownAt < 350) return;
+        const p = this.introPages[this.introPage];
+        this.introBusy = true;
+        const box = document.getElementById('intro-box');
+        box.classList.remove('in'); box.classList.add('out');
+        this.stopIntroAnim();
+        setTimeout(() => {
+            this.introBusy = false;
+            if (p.name) document.getElementById('player-box').insertBefore(this.playerInput, this.playerInfo);
+            this.introPage--; this.renderIntro();
+        }, 260);
     }
 
     nextIntro(fromButton) {
