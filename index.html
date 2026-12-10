@@ -7,7 +7,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#0a0a0a">
     <title>Pizzica Master</title>
-    <link rel="stylesheet" href="style.css?v=2700">
+    <link rel="stylesheet" href="style.css?v=2800">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-192.png">
@@ -71,6 +71,8 @@
         <div id="intro-box">
             <div id="intro-icon"></div>
             <p id="intro-text"></p>
+            <!-- V28: mini-animazione del movimento spiegato nella pagina -->
+            <div id="intro-stage" class="tile demo-tile" style="display: none;"></div>
             <div id="intro-name" style="display: none;">
                 <div id="intro-name-slot"></div>
                 <button id="intro-ok" disabled>AVANTI</button>
@@ -146,6 +148,8 @@
         <main id="dance-floor"></main>
 
         <div id="game-status"></div>
+        <!-- V28: rivedere la sequenza modello prima di rispondere (non e' una risposta) -->
+        <button id="btn-review" style="display: none;">&#8635; RIVEDI LA SEQUENZA</button>
     </div>
 
     <!-- ============================================
@@ -161,6 +165,7 @@
             <div id="bar"></div>
         </div>
         <button id="btn-replay">RIVEDI MODELLO</button>
+        <button id="btn-review-back" style="display: none;">TORNA ALLA SCELTA</button>
     </div>
 
     <!-- V22: salto del livello (solo profilo admin) -->
@@ -229,6 +234,6 @@
     <div id="fireworks-container"></div>
 
 
-    <script src="game.js?v=2700"></script>
+    <script src="game.js?v=2800"></script>
 </body>
 </html>

@@ -90,24 +90,38 @@ const LEVELS = {
 // V22: pagine del tutorial (la sola ballerina esegue in loop la sequenza della pagina)
 const TUTORIAL_PAGES = [
     { title: 'Il quarto di giro', sequence: ['HUB_FAR', 'QUARTER_CW', 'HUB_FAR', 'QUARTER_CCW', 'HUB_FAR'],
-      text: 'La ballerina parte da un <b>incrocio</b> (cerchio + linea). Prima fa la <b>piroetta</b> ✦, poi un <b>quarto di giro</b> sul cerchio in senso orario, girando su se stessa. <br><b>Lo stesso passo si può fare all\'indietro</b> (antiorario): lo vedi subito dopo la piroetta. Ogni quarto di giro è <b>un movimento della sequenza</b>.' },
+      text: 'La ballerina parte da un <b>incrocio</b> (cerchio + linea). Prima fa la <b>piroetta</b> ✦, poi un <b>quarto di giro</b> sul cerchio in senso orario, girando su se stessa. <br><b>Lo stesso passo si può fare all\'indietro</b> (antiorario): lo vedi subito dopo la piroetta. Ogni quarto di giro è <b>un movimento che conta</b>; la piroetta no.' },
     { title: 'Il mezzo giro', sequence: ['HUB_FAR', 'ROTATION_FORWARD', 'HUB_FAR', 'ROTATION_BACKWARD', 'HUB_FAR'],
       text: 'Dopo la piroetta ✦ la ballerina percorre <b>mezzo cerchio</b> in senso orario (scia di stelle). <br>Anche il mezzo giro si può fare <b>all\'indietro</b> (antiorario): eccolo dopo la piroetta. Mezzo giro = <b>un movimento</b>, diverso dal quarto.' },
     { title: 'Le avanzate', sequence: ['HUB_FAR', 'TRANSLATE_FORWARD', 'CROSS_SPIN_ALTERNATE', 'TRANSLATE_BACKWARD', 'HUB_FAR', 'QUARTER_CW', 'HUB_FAR', 'TRANSLATE_FORWARD', 'CROSS_SPIN_ALTERNATE', 'TRANSLATE_BACKWARD', 'HUB_FAR', 'QUARTER_CCW', 'HUB_FAR'],   // V23: un quarto indietro riporta al punto di partenza (prima ogni giro della boucle partiva ruotato di 90°: la «verticale» del testo diventava orizzontale)
       text: 'Dall\'incrocio sul cerchio la ballerina <b>avanza verso il centro</b> lungo la linea <b>verticale</b>; al centro (incrocio delle due linee) fa la piroetta ✦ e poi <b>torna indietro</b>: il ritorno è obbligatorio. <br>Dopo un quarto di giro la stessa avanzata avviene in <b>orizzontale</b>. Avanzata e ritorno sono <b>due movimenti</b>.' },
     { title: 'La piroetta magica', sequence: ['HUB_FAR', 'HUB_FAR', 'HUB_FAR'],
-      text: 'A <b>ogni incrocio</b> (fra due linee, o fra cerchio e linea) la ballerina fa <b>una</b> piroetta su se stessa ✦ prima del passo successivo. Non è mai un tempo morto: è <b>sempre un movimento della sequenza</b>, come tutti gli altri. <b>Contala!</b> <br>La <b>tipologia di danza</b> che vedi (i passi delle gambe e delle braccia) <b>non conta</b> nel calcolo.' }
+      text: 'A <b>ogni incrocio</b> (fra due linee, o fra cerchio e linea) la ballerina fa <b>una</b> piroetta su se stessa ✦ prima del passo successivo. <br>Le <b>rotazioni su se stessi</b> (piroette, anche con le stelle) <b>non contano</b> nel calcolo, e nemmeno la <b>tipologia di danza</b> (i passi di gambe e braccia, i cambi di stile). Contano solo i movimenti che <b>spostano</b> i danzatori.' }
 ];
 
 // ============================================
 // V24: INTRODUZIONE — una indicazione per pagina, dopo START. «name» = pagina dello username.
 const INTRO_PAGES = [
-    { icon: '1', html: 'Guarda attentamente la <strong>sequenza modello</strong>' },
-    { icon: '2', html: 'Memorizza ogni movimento dei danzatori' },
-    { icon: '!', warn: true, html: '<strong>ATTENZIONE:</strong> a ogni incrocio i danzatori <em>girano su se stessi</em> ✦: quella piroetta è <strong>un movimento della sequenza</strong> come tutti gli altri, contala!' },
-    { icon: '!', warn: true, html: 'La <strong>tipologia di danza</strong> (i passi di gambe e braccia) <strong>non conta</strong> nel calcolo.' },
-    { icon: '✎', name: true, html: 'Scrivi il tuo username' },
-    { icon: '😉', html: 'Il livello raggiunto viene salvato e ripreso la prossima volta <strong>quando reinserisci lo stesso username</strong>. Ricordati bene il tuo username!' }
+    // V28: una pagina per ogni movimento, con una breve animazione (~2 s, in loop) della ballerina.
+    // anim.seq = stati eseguiti in loop; anim.angle = angolo di partenza sul cerchio (90 = linea orizzontale);
+    // anim.both = anche il ballerino; anim.styles = cambi di danza sul posto (nessuno spostamento).
+    { icon: '1', html: 'Guarda attentamente la <strong>sequenza modello</strong>, poi trova la coppia che la ripete <strong>uguale</strong>.' },
+    { icon: '↻', html: '<strong>Quarto di giro</strong>: un quarto del cerchio, <em>in avanti</em> (senso orario) o <em>all\'indietro</em> (antiorario). <strong>Conta.</strong>',
+      anim: { seq: ['QUARTER_CW', 'QUARTER_CCW'] } },
+    { icon: '◐', html: '<strong>Mezzo giro</strong>: metà del cerchio, <em>in avanti</em> (orario) o <em>all\'indietro</em> (antiorario). <strong>Conta.</strong>',
+      anim: { seq: ['ROTATION_FORWARD', 'ROTATION_BACKWARD'] } },
+    { icon: '↕', html: '<strong>Movimento verticale</strong>: dall\'alto del cerchio verso il centro, sulla linea <em>verticale</em>. <strong>Conta.</strong>',
+      anim: { seq: ['TRANSLATE_FORWARD', 'TRANSLATE_BACKWARD'] } },
+    { icon: '↔', html: '<strong>Movimento orizzontale</strong>: lo stesso passo sulla linea <em>orizzontale</em> (dopo un quarto di giro). <strong>Conta.</strong>',
+      anim: { seq: ['TRANSLATE_FORWARD', 'TRANSLATE_BACKWARD'], angle: 90 } },
+    { icon: '⇅', html: '<strong>Avanti e indietro</strong>: l\'<em>avanzata</em> verso il centro e il <em>ritorno</em> sono <strong>due movimenti</strong>, e contano entrambi.',
+      anim: { seq: ['TRANSLATE_FORWARD', 'TRANSLATE_BACKWARD'] } },
+    { icon: '⟷', html: '<strong>Scarto</strong>: dal centro i due danzatori <em>si allontanano</em> l\'uno dall\'altra, ognuno verso il suo lato del cerchio. <strong>Conta</strong> (è il ritorno).',
+      anim: { seq: ['TRANSLATE_FORWARD', 'TRANSLATE_BACKWARD'], both: true } },
+    { icon: '!', warn: true, html: '<strong>NON contano</strong>: le <em>rotazioni su se stessi</em> ✦ (piroette, anche con le stelle) e i <em>cambi di danza o di stile</em>. Nessun punto in più, nessuno in meno.',
+      anim: { seq: ['HUB_FAR'], styles: true } },
+    { icon: '✎', name: true, account: true, html: 'Scrivi il tuo username' },
+    { icon: '😉', account: true, html: 'Il livello raggiunto viene salvato e ripreso la prossima volta <strong>quando reinserisci lo stesso username</strong>. Ricordati bene il tuo username!' }
 ];
 
 // V23: INTERMEZZI — le due righe mostrate dopo ogni livello superato, prima del successivo.
@@ -376,6 +390,27 @@ function arcDuration(st) { return (st === STATE.A || st === STATE.B) ? CONFIG.CI
 // V8: etat de croisement (au centre, avec etoiles scintillantes)
 function isCrossState(s) {
     return s === STATE.G;
+}
+
+// V28: REGOLA DI VALUTAZIONE — le ROTAZIONI SU SE STESSI (piroetta ✦ C, piroetta al centro D,
+// piroette alternate dell'incrocio G) e i cambi di danza/stile NON contano: non sono movimenti da
+// riconoscere, non distinguono due sequenze e non entrano nella numerazione dei movimenti.
+// Contano solo i movimenti con spostamento: quarti, mezzi e tre quarti di giro sul cerchio,
+// avanzata verso il centro e ritorno (in verticale o in orizzontale).
+// Nota: nella grammatica (VALID_TRANSITIONS) C e G sono obbligatori dopo ogni movimento, quindi
+// due sequenze diverse lo sono sempre per un movimento che conta; la regola resta esplicita qui
+// perche' il confronto e la numerazione non dipendano da quel dettaglio della grammatica.
+function isSelfRotation(s) {
+    return s === STATE.C || s === STATE.D || s === STATE.G;
+}
+function scoredMoves(seq) {
+    return (seq || []).filter(s => !isSelfRotation(s));
+}
+// numero d'ordine (1, 2, ...) del movimento che conta all'indice i della sequenza
+function moveNumber(seq, index) {
+    let n = 0;
+    for (let i = 0; i <= index && i < seq.length; i++) if (!isSelfRotation(seq[i])) n++;
+    return n;
 }
 
 // ============================================
@@ -1175,6 +1210,7 @@ class PizzicaGame {
         // V24: introduzione a pagine (un tocco = pagina successiva)
         this.intro = document.getElementById('intro');
         this.introPage = -1; this.introPages = []; this.introBusy = false; this.introShownAt = 0;
+        this.introTimers = []; this.introCouple = null;
         this.intro.addEventListener('click', (e) => { if (!e.target.closest('#intro-name')) this.nextIntro(); });
         document.getElementById('intro-ok').addEventListener('click', () => this.nextIntro(true));
         document.addEventListener('keydown', (e) => {
@@ -1218,6 +1254,12 @@ class PizzicaGame {
         document.getElementById('tut-next').addEventListener('click', () => this.openTutorial(this.tutorialPage + 1));
         document.getElementById('tut-close').addEventListener('click', () => this.closeTutorial());
         this.btnReplay.addEventListener('click', () => this.replayDemo());
+        // V28: rivedere la sequenza modello dallo schermo della scelta, senza rispondere
+        this.btnReview = document.getElementById('btn-review');
+        this.btnReviewBack = document.getElementById('btn-review-back');
+        this.reviewing = false;
+        if (this.btnReview) this.btnReview.addEventListener('click', () => this.openReview());
+        if (this.btnReviewBack) this.btnReviewBack.addEventListener('click', () => this.closeReview());
         this.btnRestart.addEventListener('click', () => this.restartGame());
         this.btnRetryDemo.addEventListener('click', () => this.retryWithDemo());
         this.btnNextLevel.addEventListener('click', () => this.nextLevel());
@@ -1250,6 +1292,7 @@ class PizzicaGame {
             this.comparisonDemoCouple,
             this.comparisonUserCouple,
             this.tutorialCouple,          // V23: il manquait (carreau du tutoriel fige apres une rotation d'ecran)
+            this.introCouple,             // V28: animazione dell'introduzione
             ...this.couples
         ];
         all.forEach(c => { if (c) c.remeasure(); });
@@ -1371,9 +1414,23 @@ class PizzicaGame {
         this.stopAllAudio();
         this.currentAudio = this.getAudioForLevel(this.currentLevel);
         if (this.currentAudio) {
+            this.currentAudio.preload = 'auto';
             this.currentAudio.currentTime = 0;
             this.safePlay(this.currentAudio, () => console.log('Audio blocked'));
         }
+        this.preloadLevelMusic(this.currentLevel + 1);
+    }
+
+    // V28: le musiche dei livelli 2-5 erano in preload="none": la prima volta che servivano (il
+    // livello 2 per primo) il telefono scaricava il file (12 Mo a 320 kbit/s per il livello 2) e la
+    // musica partiva solo dopo 2-3 s di silenzio. Ora la musica del livello successivo si carica
+    // mentre si gioca quello in corso (e quella del livello ripreso, al login).
+    preloadLevelMusic(level) {
+        if (!LEVELS[level]) return;
+        const a = this.getAudioForLevel(level);
+        if (!a || a.preload === 'auto') return;
+        a.preload = 'auto';
+        try { a.load(); } catch (e) { /* niente */ }
     }
 
     pauseMusic() {
@@ -1524,7 +1581,7 @@ class PizzicaGame {
     // rulesOnly = riletta dal menu (bottone REGOLE): solo le regole, senza le pagine dello username
     // ========================================
     showIntro(rulesOnly) {
-        this.introPages = INTRO_PAGES.filter((p, i) => !rulesOnly || i < 4);
+        this.introPages = INTRO_PAGES.filter(p => !rulesOnly || !p.account);
         this.introPage = 0; this.introBusy = false;
         const dots = document.getElementById('intro-dots');
         dots.innerHTML = this.introPages.map(() => '<span></span>').join('');
@@ -1547,6 +1604,7 @@ class PizzicaGame {
             document.getElementById('intro-ok').disabled = this.playerName.length < 2;
         }
         document.querySelectorAll('#intro-dots span').forEach((d, i) => d.classList.toggle('on', i === this.introPage));
+        this.startIntroAnim(p.anim);
         box.classList.remove('out'); box.classList.remove('in'); void box.offsetWidth; box.classList.add('in');
         this.introShownAt = performance.now();
     }
@@ -1559,6 +1617,7 @@ class PizzicaGame {
         this.introBusy = true;
         const box = document.getElementById('intro-box');
         box.classList.remove('in'); box.classList.add('out');
+        this.stopIntroAnim();
         setTimeout(() => {
             this.introBusy = false;
             if (p.name) document.getElementById('player-box').insertBefore(this.playerInput, this.playerInfo);
@@ -1567,6 +1626,44 @@ class PizzicaGame {
             this.intro.classList.add('closing');
             setTimeout(() => { this.intro.style.display = 'none'; this.intro.classList.remove('closing'); box.classList.remove('out'); }, 300);
         }, 260);
+    }
+
+    // V28: mini-animazione della pagina dell'introduzione (la sola ballerina, o la coppia per lo scarto).
+    // Timer propri (introTimers): non toccano le sequenze del gioco.
+    startIntroAnim(anim) {
+        this.stopIntroAnim();
+        const stage = document.getElementById('intro-stage');
+        if (!stage) return;
+        if (!anim) { stage.style.display = 'none'; return; }
+        stage.style.display = 'block';
+        const couple = new Couple(stage, 'intro', true, 1);
+        this.introCouple = couple;
+        if (!anim.both) couple.manWrapper.style.display = 'none';
+        if (anim.angle) { couple.wheelAngle = anim.angle; couple.applyPosition(true); }
+        couple.applyDance('IDLE');
+        couple.setAnimationClass('dancing');
+        const later = (fn, ms) => { const t = setTimeout(fn, ms); this.introTimers.push(t); };
+        let i = 0;
+        const step = () => {
+            if (this.introCouple !== couple) return;
+            const st = anim.seq[i % anim.seq.length]; i++;
+            const d = couple.transitionTo(st);
+            if (!anim.styles) { later(step, d + 250); return; }
+            // pagina «non contano»: dopo la piroetta ✦ la ballerina cambia passo sul posto, senza spostarsi
+            later(() => { couple.clearAnimationClasses(); couple.setAnimationClass('dancing'); couple.applyDance('E_V'); }, d + 100);
+            later(() => couple.applyDance('REST'), d + 1300);
+            later(() => couple.applyDance('IDLE'), d + 2500);
+            later(step, d + 3300);
+        };
+        later(step, 350);
+    }
+
+    stopIntroAnim() {
+        (this.introTimers || []).forEach(t => clearTimeout(t));
+        this.introTimers = [];
+        if (this.introCouple) { this.introCouple.clearInternalTimers(); this.introCouple = null; }
+        const stage = document.getElementById('intro-stage');
+        if (stage) stage.innerHTML = '';
     }
 
     // V22: PLAY -> prima il login del giocatore (ripresa del livello), poi la demo
@@ -1599,6 +1696,7 @@ class PizzicaGame {
             this.playerInfo.textContent = `${name}: progressi salvati solo su questo dispositivo (server non raggiungibile)`;
         }
         this.currentLevel = saved;
+        this.preloadLevelMusic(saved);          // V28: la musica del livello ripreso e' pronta al PLAY
         this.playerLogged = true;
         this.updateLevelDisplay();
         this.updateAdminUI();
@@ -1862,6 +1960,7 @@ class PizzicaGame {
         }
 
         this.correctTileId = Math.floor(Math.random() * tilesForLevel(this.currentLevel));
+        if (this.btnReview) this.btnReview.style.display = 'none';      // V28: solo dopo la fine delle tessere
 
         console.log('Correct tile ID:', this.correctTileId);
 
@@ -2049,10 +2148,13 @@ class PizzicaGame {
         }
     }
 
+    // V28: due sequenze sono «uguali» se hanno gli stessi movimenti che contano (le rotazioni su se
+    // stessi sono ignorate): un carreau che differisse solo per una piroetta non sarebbe una risposta sbagliata
     sequencesEqual(seq1, seq2) {
-        if (seq1.length !== seq2.length) return false;
-        for (let i = 0; i < seq1.length; i++) {
-            if (seq1[i] !== seq2[i]) return false;
+        const a = scoredMoves(seq1), b = scoredMoves(seq2);
+        if (a.length !== b.length) return false;
+        for (let i = 0; i < a.length; i++) {
+            if (a[i] !== b[i]) return false;
         }
         return true;
     }
@@ -2265,6 +2367,7 @@ class PizzicaGame {
         if (this.gameStatus) {
             this.gameStatus.textContent = 'CLICCA SULLA COPPIA CORRETTA!';
         }
+        if (this.btnReview) this.btnReview.style.display = 'inline-block';   // V28
 
         document.querySelectorAll('.tile').forEach(t => t.classList.remove('disco-active'));
 
@@ -2272,8 +2375,57 @@ class PizzicaGame {
         // dans runAllSequences des la fin de chaque sequence)
     }
 
+    // V28: «RIVEDI LA SEQUENZA» — la sequenza modello rigira nell'overlay della demo, poi si torna alla
+    // scelta. Non e' una risposta: le tessere non sono cliccabili durante la revisione e restano com'erano.
+    openReview() {
+        if (!this.isGameActive || this.reviewing) return;
+        this.reviewing = true;
+        this.isGameActive = false;
+        this.btnReview.style.display = 'none';
+        this.btnAdminSkip.style.display = 'none';
+        this.gameScreen.style.display = 'none';
+        this.demoOverlay.style.display = 'flex';
+        this.demoOverlay.classList.add('reviewing');
+        this.btnReplay.style.display = 'none';
+        this.btnReviewBack.style.display = 'inline-block';
+        this.createDemoCouple();
+        this.demoCouple.setAnimationClass('dancing');
+        this.progressBar.style.width = '0%';
+        const realMs = sequenceDurationMs(this.currentSequence);
+        this.demoLevelInfo.textContent = `Livello ${this.currentLevel} - Rivedi la sequenza (${Math.ceil(realMs / 1000)}s)`;
+        this.startDemoTimer(realMs);
+        const t = setTimeout(() => {
+            this.runSequence(this.demoCouple, this.currentSequence, 0, () => {
+                this.stopDemoTimer();
+                const t2 = setTimeout(() => this.closeReview(), 600);
+                this.sequenceTimeouts.push(t2);
+            });
+        }, 400);
+        this.sequenceTimeouts.push(t);
+    }
+
+    closeReview() {
+        if (!this.reviewing) return;
+        this.reviewing = false;
+        // solo i timer della demo: le tessere hanno finito e ballano sul posto (animazione CSS)
+        this.sequenceTimeouts.forEach(timeout => clearTimeout(timeout));
+        this.sequenceTimeouts = [];
+        if (this.demoCouple) this.demoCouple.clearInternalTimers();
+        if (this.demoTimerInterval) { clearInterval(this.demoTimerInterval); this.demoTimerInterval = null; }
+        this.demoOverlay.classList.remove('reviewing');
+        this.demoOverlay.style.display = 'none';
+        this.btnReplay.style.display = '';
+        this.btnReviewBack.style.display = 'none';
+        this.gameScreen.style.display = 'flex';
+        this.remeasureAllCouples();
+        this.isGameActive = true;
+        this.btnReview.style.display = 'inline-block';
+        if (this.isAdminPlayer()) this.btnAdminSkip.style.display = 'block';
+    }
+
     handleTileClick(tileId) {
         if (!this.isGameActive) return;
+        if (this.btnReview) this.btnReview.style.display = 'none';      // V28
         this.btnAdminSkip.style.display = 'none';
         if (this.gameStatus) this.gameStatus.textContent = '';   // V23: « CLICCA… » restait affiche sous le resultat
 
@@ -2537,7 +2689,7 @@ class PizzicaGame {
         // Jouer le meme etat sur les deux couples
         const state = correctSeq[currentIndex];
         // V22: sotto ogni carreau il nome dello stato in corso (identico fino alla divergenza)
-        this.setComparisonLabels(`${currentIndex + 1}. ${this.getStateName(state)}`, `${currentIndex + 1}. ${this.getStateName(state)}`, '', '');
+        this.setComparisonLabels(this.stepLabel(correctSeq, currentIndex), this.stepLabel(correctSeq, currentIndex), '', '');
         const duration1 = this.comparisonDemoCouple.transitionTo(state);
         const duration2 = this.comparisonUserCouple.transitionTo(state);
         const maxDuration = Math.max(duration1, duration2);
@@ -2614,8 +2766,8 @@ class PizzicaGame {
             this.sequenceTimeouts.push(tHide);
 
             this.comparisonMessage.innerHTML = ``;
-            setNotice(`⚠ <strong>QUI le due sequenze si separano</strong> — movimento n. ${divergenceIndex + 1}.<br>Prima quella giusta, poi la tua.`, 'notice-warn');
-            this.setComparisonLabels(`${divergenceIndex + 1}. ${this.getStateName(correctSeq[divergenceIndex])}`, `${divergenceIndex + 1}. ${this.getStateName(userSeq[divergenceIndex])}`, 'label-ok', 'label-bad');
+            setNotice(`⚠ <strong>QUI le due sequenze si separano</strong> — movimento n. ${this.divergenceMoveNumber(correctSeq, userSeq, divergenceIndex)}.<br>Prima quella giusta, poi la tua.`, 'notice-warn');
+            this.setComparisonLabels(this.stepLabel(correctSeq, divergenceIndex), this.stepLabel(userSeq, divergenceIndex), 'label-ok', 'label-bad');
             this.scrollComparisonToEnd();
         }, startDelay + 500);
         this.sequenceTimeouts.push(tFreeze);
@@ -2708,6 +2860,20 @@ class PizzicaGame {
         this.playDivergentStates(correctSeq, userSeq, divergenceIndex, CONFIG.REWIND_DURATION);
     }
 
+    // V28: etichetta di un passo nel confronto — i movimenti che contano sono numerati (1, 2, ...),
+    // le rotazioni su se stessi no (non contano)
+    stepLabel(seq, index) {
+        const st = seq[index];
+        if (st === undefined || st === null) return this.getStateName(st);
+        if (isSelfRotation(st)) return this.getStateName(st);
+        return `${moveNumber(seq, index)}. ${this.getStateName(st)}`;
+    }
+
+    divergenceMoveNumber(correctSeq, userSeq, index) {
+        const seq = index < correctSeq.length ? correctSeq : userSeq;
+        return Math.max(1, moveNumber(seq, index) + (index < seq.length && !isSelfRotation(seq[index]) ? 0 : 1));
+    }
+
     getStateName(state) {
         // V12: la divergence peut tomber APRES la fin d'une des deux
         // sequences (l'une continue, l'autre est deja finie)
@@ -2718,11 +2884,11 @@ class PizzicaGame {
         const names = {
             [STATE.A]: 'Mezzo giro orario',
             [STATE.B]: 'Mezzo giro antiorario',
-            [STATE.C]: 'Piroetta ✦',
-            [STATE.D]: 'Piroetta al centro ✦',
+            [STATE.C]: 'Piroetta ✦ (non conta)',
+            [STATE.D]: 'Piroetta al centro ✦ (non conta)',
             [STATE.E]: 'Avanzata verso il centro',
             [STATE.F]: 'Ritorno indietro',
-            [STATE.G]: 'Incrocio al centro ✦ (piroette alternate)',
+            [STATE.G]: 'Piroette al centro ✦ (non contano)',
             [STATE.K]: 'Quarto di giro orario',
             [STATE.L]: 'Quarto di giro antiorario',
             [STATE.M]: 'Tre quarti di giro orario',
@@ -2787,10 +2953,27 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', () => {
         // V22: aggiornamento automatico — quando un nuovo service worker prende il controllo
         // la pagina si ricarica da sola (una volta), cosi' si vede sempre l'ultima versione
+        // V28: CAUSA del ritorno all'inizio dell'introduzione alla prima visita: alla prima apertura la
+        // pagina non e' controllata da nessun service worker; quando quello nuovo finisce di installarsi
+        // (precache di ~25 file, qualche secondo: il tempo di leggere 4-5 pagine) prende il controllo
+        // (clients.claim) -> «controllerchange» -> la pagina si ricaricava da sola: schermo START e
+        // introduzione da capo, proprio quando si arrivava allo username. Si ricarica ora solo se la
+        // pagina era GIA' controllata (= una versione nuova sostituisce quella vecchia), e mai nel
+        // mezzo dell'introduzione o di una partita: in quel caso si aspetta il ritorno al menu.
+        const hadController = !!navigator.serviceWorker.controller;
         let reloaded = false;
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
-            if (reloaded || !navigator.serviceWorker.controller) return;
+        const busy = () => {
+            const g = window.game;
+            return !!g && (g.introPage >= 0 || g.isPlaying || g.tutorialOpen);
+        };
+        const reloadWhenIdle = () => {
+            if (reloaded) return;
+            if (busy()) { setTimeout(reloadWhenIdle, 2000); return; }
             reloaded = true; location.reload();
+        };
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (!hadController || reloaded || !navigator.serviceWorker.controller) return;
+            reloadWhenIdle();
         });
         navigator.serviceWorker.register('sw.js').then((reg) => {
             reg.update().catch(() => {});

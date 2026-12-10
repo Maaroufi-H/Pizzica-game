@@ -1845,3 +1845,15 @@ button:disabled {
     #intro-text { font-size: 1.05rem; line-height: 1.4; margin-bottom: 12px; }
     #intro-name { flex-direction: row; margin-bottom: 12px; }
 }
+
+/* V28: mini-animazione delle pagine dell'introduzione */
+#intro-stage { width: min(190px, 30vh); height: min(190px, 30vh); margin: 0 auto 16px; flex: 0 0 auto; }
+@media (max-height: 520px) and (orientation: landscape) { #intro-stage { width: min(150px, 34vh); height: min(150px, 34vh); margin-bottom: 8px; } }
+/* V28: RIVEDI LA SEQUENZA sullo schermo della scelta */
+#btn-review, #btn-review-back {
+    display: block; margin: 10px auto 0; padding: 12px 26px; border-radius: 30px; cursor: pointer;
+    font-family: inherit; font-size: 1rem; font-weight: 700; letter-spacing: 1px;
+    color: #0b0b14; background: var(--neon-cyan); border: 2px solid #fff;
+    box-shadow: 0 0 18px rgba(0, 255, 204, 0.55);
+}
+#btn-review:active, #btn-review-back:active { transform: scale(0.96); }

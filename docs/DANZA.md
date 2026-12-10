@@ -485,3 +485,25 @@ riquadro, stesse pose e durate; file `<id>d@<tempo>.webp`):
 poi il valore di base '1'. La chiave `LOOK` passa la validazione esistente di `deploy/server.mjs` (chiave maiuscola,
 valore `[mw]` + cifra) e finisce anche nello storico: il server non è stato modificato. I passi (matrice) non
 dipendono dall'aspetto. I passi a–e (CMU, non a tempo) e gli sprite fissi non hanno un aspetto 2.
+
+
+## 13. V28 — che cosa conta nel calcolo, mini-animazioni dell'introduzione
+
+Nessuno sprite nuovo, nessun passo nuovo: la danza è la stessa della V26/V27.
+
+- **Regola di valutazione** (`isSelfRotation`, `scoredMoves`, `moveNumber` in `game.js`): le rotazioni su se
+  stessi — piroetta magica ✦ (`C`), piroetta al centro (`D`, legacy), piroette alternate dell'incrocio (`G`) — e i
+  cambi di danza o di stile (matrice, `DANCE_VARIANTS`, fondu enchaîné) **non contano**. Contano i movimenti che
+  spostano i danzatori: quarti, mezzi e tre quarti di giro sul cerchio (`K L A B M N`), avanzata (`E`) e ritorno (`F`)
+  in verticale o in orizzontale. Nella grammatica `C` e `G` sono già obbligatori dopo ogni movimento: due sequenze
+  diverse lo erano già per un movimento che conta; ora il confronto (`sequencesEqual`) e la numerazione dello
+  schermo dell'errore lo dicono in modo esplicito.
+- **Mini-animazioni dell'introduzione** (`INTRO_PAGES[].anim`): la stessa classe `Couple` del gioco e del tutorial,
+  in un carreau di ~190 px (`#intro-stage`), con timer propri (`introTimers`) che non toccano le sequenze del gioco.
+  La ballerina da sola (lo scarto con la coppia), stati in loop, `angle: 90` per la linea orizzontale. La pagina
+  «non contano» mostra la piroetta ✦ e poi cambi di passo sul posto (`IDLE`, `E_V`, `REST`).
+- Dubbio aperto (da decidere con l'owner): il file di correzioni elenca fra i movimenti che contano
+  orizzontali, verticali, avanti-indietro, scarti e mezzi giri, **non** i quarti di giro, ma chiede di spiegarli.
+  I quarti di giro restano contati: sono spostamenti sul cerchio, e senza di loro due carreaux potrebbero differire
+  solo per un quarto orario/antiorario. Lo «scarto» non ha uno stato proprio nella macchina: è stato spiegato
+  come il ritorno `F` visto con la coppia (i due danzatori si allontanano).
