@@ -291,7 +291,11 @@ const LOOK_FROM_URL = (() => {
         return { man: v[0], woman: v[v.length - 1] };
     } catch (e) { return null; }
 })();
+// V27: scelta del giocatore (pulsante BALLERINI nel menu), ricordata sul telefono; vince sulla matrice
+const LOOK_FROM_PLAYER = (() => { try { const v = localStorage.getItem('pizzica-look'); return /^[12]$/.test(v) ? v : null; } catch (e) { return null; } })();
+if (LOOK_FROM_PLAYER) { DANCE_LOOK.man = DANCE_LOOK.woman = LOOK_FROM_PLAYER; }
 if (LOOK_FROM_URL) { DANCE_LOOK.man = LOOK_FROM_URL.man; DANCE_LOOK.woman = LOOK_FROM_URL.woman; }
+function lookLabel() { return 'BALLERINI: ' + (DANCE_LOOK.man === '2' && DANCE_LOOK.woman === '2' ? 'NUOVI' : 'ATTUALI'); }
 function lookFile(role, file) {
     return DANCE_LOOK[role] === '2' && /c$/.test(file) ? file.slice(0, -1) + 'd' : file;
 }
@@ -324,7 +328,7 @@ function loadDanceConfig() {
                 if (c[role] && c[role][k] && MOVES[role].some(m => m.id === c[role][k])) DANCE_MAP[role][k] = c[role][k];
             }));
             // V26: aspetto scelto nell'amministrazione (l'indirizzo ?look= ha la precedenza)
-            if (!LOOK_FROM_URL) ['man', 'woman'].forEach(role => {
+            if (!LOOK_FROM_URL && !LOOK_FROM_PLAYER) ['man', 'woman'].forEach(role => {
                 const v = c[role] && c[role].LOOK;
                 if (typeof v === 'string' && /^[mw][12]$/.test(v)) DANCE_LOOK[role] = v[1];
             });
@@ -1181,6 +1185,17 @@ class PizzicaGame {
         });
         this.playerInput.addEventListener('input', () => { document.getElementById('intro-ok').disabled = this.playerName.length < 2; });
         document.getElementById('btn-rules').addEventListener('click', () => this.showIntro(true));
+        const btnLook = document.getElementById('btn-look');
+        if (btnLook) {
+            btnLook.textContent = lookLabel();
+            btnLook.addEventListener('click', () => {
+                const v = (DANCE_LOOK.man === '2' && DANCE_LOOK.woman === '2') ? '1' : '2';
+                DANCE_LOOK.man = DANCE_LOOK.woman = v;
+                try { localStorage.setItem('pizzica-look', v); } catch (e) {}
+                btnLook.textContent = lookLabel();
+                preloadDances();
+            });
+        }
         // V23: quand l'application passe a l'arriere-plan la musique se met en pause (avant, elle
         // continuait de jouer telephone verrouille) et reprend au retour
         this.pausedByHide = [];

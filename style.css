@@ -1834,7 +1834,7 @@ button:disabled {
 #intro-dots span { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); transition: background 0.3s, transform 0.3s; }
 #intro-dots span.on { background: var(--neon-gold); transform: scale(1.35); }
 #intro-hint { margin-top: 14px; color: var(--neon-cyan); font-size: 0.72rem; letter-spacing: 2px; text-transform: uppercase; animation: interludeHint 1.8s ease-in-out infinite; }
-#btn-rules {
+#btn-rules, #btn-look {
     margin-top: 8px; padding: 7px 22px; border-radius: 30px; border: 1px solid rgba(255, 215, 0, 0.7);
     background: rgba(255, 215, 0, 0.06); color: #ffd700; font-weight: bold; letter-spacing: 2px; font-size: 0.8rem; cursor: pointer;
 }
