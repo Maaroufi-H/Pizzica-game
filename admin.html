@@ -65,7 +65,7 @@
             Lui: <select id="look-man"><option value="1">Attuale</option><option value="2">Nuovo</option></select>
             &nbsp; Lei: <select id="look-woman"><option value="1">Attuale</option><option value="2">Nuovo</option></select>
             &nbsp; <button id="btn-apply" style="background:#ffd700;color:#2a1600;font-weight:bold;border:0;border-radius:20px;padding:8px 22px;cursor:pointer">APPLICA</button>
-            <span style="font-size:.8rem;color:#aaa">salva e apre il gioco con i ballerini scelti</span>
+            <span style="font-size:.8rem;color:#aaa">cambia solo i personaggi: i passi della matrice restano quelli salvati</span>
         </div>
     </div>
 
@@ -260,9 +260,22 @@
     $('#btn-load').addEventListener('click', load);
     $('#btn-save').addEventListener('click', save);
     // V31: APPLICA = salva la matrice con l'aspetto scelto, poi ricarica sul gioco con i ballerini nel nuovo aspetto
+    // V32: APPLICA cambia SOLO l'aspetto dei personaggi: rilegge la matrice attiva dal server (i passi
+    // definiti restano quelli), le aggiunge l'aspetto scelto, salva e ricarica questa pagina: la
+    // libreria dei movimenti e le anteprime mostrano i personaggi nel nuovo aspetto.
     $('#btn-apply').addEventListener('click', async () => {
-        const ok = await save();
-        if (ok) location.href = `/?look=${look.man}${look.woman}&t=${Date.now()}`;
+        const chosen = { man: look.man, woman: look.woman };
+        let active = {};
+        try { const r = await fetch('/dance-config.json', { cache: 'no-store' }); if (r.ok) active = await r.json(); } catch (e) {}
+        const out = { man: {}, woman: {} };
+        ['man', 'woman'].forEach(role => {
+            STATES.forEach(([k]) => { out[role][k] = (active[role] && active[role][k]) || DEFAULTS[role][k]; });
+            out[role].LOOK = LOOK_PREFIX[role] + chosen[role];
+        });
+        const name = ($('#name').value.trim() || 'matrice attiva') + ' (aspetto ' + (chosen.man === '2' ? 'nuovo' : 'attuale') + '/' + (chosen.woman === '2' ? 'nuovo' : 'attuale') + ')';
+        const r = await fetch('/api/dance-config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...out, name }) });
+        if (r.ok) { say('Aspetto applicato ✓ (passi invariati). Ricarico…'); setTimeout(() => location.reload(), 400); }
+        else say(`NON applicato: errore ${r.status}: ${await r.text()}`);
     });
     $('#btn-reset').addEventListener('click', () => { config = JSON.parse(JSON.stringify(DEFAULTS)); look.man = look.woman = '1'; showLook(); render(); say('Valori di base ripristinati (non ancora salvati).'); });
     ['man', 'woman'].forEach(role => $('#look-' + role).addEventListener('change', e => { look[role] = e.target.value; render(); $('#btn-save').disabled = false; }));
