@@ -631,3 +631,17 @@ in unità del raggio della testa e ruotano con lei.
 `m21dws@96`, `m9ews`, stesso numero di immagini degli originali. Admin: «Anteprima capelli (scegli)», i tre tagli
 fianco a fianco per ogni passo. Dopo la scelta dell'owner: rendere tutti i passi per i tagli scelti, select «Capelli»
 nell'admin, chiave `HAIR` in `looks.js`, nel gioco e nel filtro di `deploy/server.mjs`.
+
+## 19. V38 — lui coi capelli lunghi nell'aspetto «Nuovo»
+
+**Scelta dell'owner.** Fra corti (di sempre), lunghi (V36) e lisci (V37) tiene **solo i lunghi**, senza select:
+nell'aspetto 2 lui ha sempre i capelli lunghi, con le scarpe nere o bianche (la scelta «Scarpe» resta).
+
+**Sprite.** Tutti i passi di lui nell'aspetto 2 (`m14…m30` a 96/99/129/144 bpm e `m9…m13`), resi da
+`tools/v36_capelli_lunghi.py --capelli hl [--bianche]` con gli stessi motori, catture, boucle, scala e riquadro:
+`…dh` / `…eh` (nere) e `…dwh` / `…ewh` (bianche, disegno V35). Stesso numero di immagini degli originali, verificato
+file per file. I rendu «lisci» completi sono stati abbandonati; i 6 file del prototipo lisci restano, non usati.
+
+**Nome del file.** `looks.js`: `PIZZICA_LOOK.file(m, look, tag, shoes)`: per lui nell'aspetto 2 (nomi in
+`VARIANT_STEM`) si aggiunge «h» (nere) o «wh» (bianche); lei e l'aspetto 1 non cambiano. Nessuna chiave nuova nella
+matrice, server invariato. Per tornare ai capelli corti basta cambiare `variant()` in `looks.js` (`''` / `'w2'`).
