@@ -112,6 +112,7 @@ def shoe2(d, sole, sgn, u, ground, color, length, thick, heel=False):
 
 # ------------------------------------------------------------ V36: capelli lunghi di lui (opzione, prototipo)
 HAIR_LONG = False                   # False = capelli corti di sempre (sprite identici a prima)
+HAIR_SLEEK = False                  # V37: capelli lisci, taglio normale (se HAIR_LONG è False)
 HAIR_HI = (84, 58, 42)              # riflesso delle ciocche, stessa famiglia del bruno scuro bd.HAIR
 
 
@@ -146,6 +147,28 @@ def long_hair_front(d, hc, r, tilt):
     d.line(P + [P[0]], fill=bd.LINE, width=max(1, int(bd.SS * 0.9)), joint='curve')
     d.line(_hp(hc, r, tilt, [(0.30, -1.06), (0.26, -0.80), (0.18, -0.56)]), fill=HAIR_HI, width=max(1, int(bd.SS * 0.8)), joint='curve')
     d.line(_hp(hc, r, tilt, [(-0.55, -0.92), (-0.75, -0.55), (-0.88, -0.05)]), fill=HAIR_HI, width=max(1, int(bd.SS * 0.8)), joint='curve')
+
+
+def sleek_hair_back(d, hc, r, tilt):
+    """V37 lisci: poco più grande della calotta, scende ai lati fino al sommo delle orecchie; nuca libera"""
+    pts = [(-1.06, 0.25), (-1.09, -0.30), (-0.92, -0.80), (-0.45, -1.10), (0.15, -1.15), (0.70, -0.98), (1.02, -0.60),
+           (1.08, -0.10), (1.05, 0.28), (0.90, 0.34), (0.0, 0.05), (-0.90, 0.38)]
+    d.polygon(_hp(hc, r, tilt, pts), fill=bd.HAIR, outline=bd.LINE, width=max(1, int(bd.SS * 0.9)))
+
+
+def sleek_hair_front(d, hc, r, tilt):
+    """riga a sinistra, capelli pettinati verso destra, una ciocca che ricade appena sulla fronte; copre il sommo
+    dell'orecchio; nessun volume a casco"""
+    pts = [(-1.04, 0.16), (-1.06, -0.35), (-0.88, -0.82), (-0.40, -1.10), (0.20, -1.13), (0.72, -0.92), (1.02, -0.50),
+           (1.07, 0.10), (0.95, 0.20), (0.90, -0.22), (0.72, -0.44), (0.46, -0.50), (0.26, -0.36), (0.12, -0.50),
+           (-0.20, -0.58), (-0.50, -0.55), (-0.76, -0.36), (-0.92, 0.02)]
+    P = _hp(hc, r, tilt, pts)
+    d.polygon(P, fill=bd.HAIR)
+    d.line(P + [P[0]], fill=bd.LINE, width=max(1, int(bd.SS * 0.9)), joint='curve')
+    w = max(1, int(bd.SS * 0.8))
+    d.line(_hp(hc, r, tilt, [(-0.36, -1.08), (-0.40, -0.86), (-0.46, -0.62)]), fill=HAIR_HI, width=w, joint='curve')   # riga
+    for pts2 in ([(-0.24, -1.0), (0.25, -0.86), (0.62, -0.62)], [(-0.22, -0.78), (0.10, -0.66), (0.30, -0.44)]):     # pettinatura
+        d.line(_hp(hc, r, tilt, pts2), fill=HAIR_HI, width=w, joint='curve')
 
 
 # ------------------------------------------------------------ lui
@@ -214,8 +237,10 @@ def render_man3(fv, scale_ref):
         tilt = math.degrees(math.atan2(head[0] - neck[0], neck[1] - head[1]))
         d.ellipse([hc[0] + r * 0.82 - 1.5 * u, hc[1] - 0.5 * u, hc[0] + r * 0.82 + 1.5 * u, hc[1] + 3.2 * u], fill=bd.SKIN_D)
         if HAIR_LONG: long_hair_back(d, hc, r, tilt)
+        elif HAIR_SLEEK: sleek_hair_back(d, hc, r, tilt)
         d.ellipse([hc[0] - r, hc[1] - r, hc[0] + r, hc[1] + r * 1.04], fill=bd.SKIN)
         if HAIR_LONG: long_hair_front(d, hc, r, tilt)
+        elif HAIR_SLEEK: sleek_hair_front(d, hc, r, tilt)
         else:
             d.pieslice([hc[0] - r * 1.03, hc[1] - r * 1.08, hc[0] + r * 1.03, hc[1] + r * 0.30], start=180 + tilt, end=360 + tilt, fill=bd.HAIR)
             d.ellipse([hc[0] - r, hc[1] - r * 0.35, hc[0] - r * 0.62, hc[1] + r * 0.35], fill=bd.HAIR)

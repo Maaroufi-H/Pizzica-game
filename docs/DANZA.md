@@ -615,3 +615,19 @@ bocca liberi), una riga e due ciocche più chiare (84,58,42) sul bruno scuro di 
 `m21dwh@96`, `m9ewh` (scarpe bianche V35), stesso numero di immagini degli originali; sezione in cima all'admin.
 Dopo il sì: rendere tutti i passi nelle due varianti e aggiungere `HAIR` a `looks.js`, al gioco, all'admin e al filtro
 di `deploy/server.mjs` (come `SHOES`).
+
+## 18. V37 — terzo taglio «lisci» e scelta fra i capelli (anteprima)
+
+**Richiesta.** «Un altro taglio, capelli normali e lisci, e dammi la scelta fra i capelli.» Opzione futura `HAIR` a
+tre valori: `hc` corti (di sempre) / `hl` lunghi (V36) / `hs` lisci.
+
+**Il disegno** (`HAIR_SLEEK` in `tools/v26_aspetto2.py`, attivo solo se `HAIR_LONG` è spento). Dietro: appena più grande
+della calotta, scende ai lati fino al sommo delle orecchie, nuca libera. Davanti: riga a sinistra (riflesso chiaro),
+capelli pettinati verso destra (due righe di pettinatura), una ciocca che ricade appena sulla fronte senza coprire gli
+occhi, copre il sommo dell'orecchio; nessun volume a casco, nessun taglio squadrato. Come per i lunghi, i punti sono
+in unità del raggio della testa e ruotano con lei.
+
+**Prototipo** (`tools/v36_capelli_lunghi.py --capelli hs [--bianche]`): `m14ds@96`, `m21ds@96`, `m9es`, `m14dws@96`,
+`m21dws@96`, `m9ews`, stesso numero di immagini degli originali. Admin: «Anteprima capelli (scegli)», i tre tagli
+fianco a fianco per ogni passo. Dopo la scelta dell'owner: rendere tutti i passi per i tagli scelti, select «Capelli»
+nell'admin, chiave `HAIR` in `looks.js`, nel gioco e nel filtro di `deploy/server.mjs`.
