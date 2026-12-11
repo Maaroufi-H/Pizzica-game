@@ -574,3 +574,23 @@ con un server vecchio la chiave viene scartata in silenzio e le scarpe restano n
 Nuovo». «Salva la matrice» e **APPLICA** (V32: rilegge la matrice attiva, cambia solo LOOK e ora SHOES, salva,
 ricarica) portano la scelta; libreria, anteprime della matrice, titolo «Aspetto mostrato: lui Nuovo (scarpe bianche)»
 e il link «Apri il gioco» (`?look=…&shoes=…`) la seguono; il badge NUOVO non cambia (dice il disegno, non le scarpe).
+
+## 16. V35 — scarpe bianche di lui ridisegnate (anteprima da validare)
+
+**Perché.** L'owner: «le scarpe bianche di lui non sono realistiche, quelle di lei vanno bene». Diagnosi in gros plan
+(×4): la scarpa di lei è piccola, rossa scura, con un tacco distinto e la gamba nuda che entra nella scarpa; quella di
+lui V34 è la forma pensata per il nero (`shoe2`: tre dischi affusolati, contorno `LINE` spesso) riempita di bianco: un
+ovale piatto e lucido, senza tacco né suola né volume, più largo del pantalone, che copre l'orlo; in nero l'assenza di
+dettagli non si vedeva, in bianco sì.
+
+**Il disegno** (`tools/v35_scarpe_bianche2.py`): sostituisce `v26_aspetto2.shoe2` solo per il colore bianco. Profilo
+laterale in unità `u` (punta verso il lato del passo, ×1,3): tomaia bianca con punta arrotondata e collo del piede,
+tacco basso (170,158,140), suola beige-grigia (198,186,166), ombra (214,210,202) lungo il fondo e il retro, cucitura
+della mascherina, contorno fine (96,86,78) di 1 px. Staccata da terra la scarpa ruota intorno alla caviglia, punta in
+giù, con lo stesso angolo di prima. Dopo la scarpa si ridisegna l'orlo del pantalone (colore dell'ultima gamba
+disegnata, letto da un `taper` che lo registra), dritto e un po' svasato, che copre il collo della scarpa. Stessi
+motori, catture, boucle, scala e riquadro di V34; le nere non cambiano.
+
+**Prototipo.** Solo `m14dw2@96.webp`, `m21dw2@96.webp`, `m9ew2.webp` nel deposito; sezione in cima all'admin. Dopo il
+sì dell'owner: rendere i 73 sprite (`python tools/v35_scarpe_bianche2.py <pose> <bvh> <uscita>`) e far puntare
+`tempoBaseWhite` / `FIXED_WHITE` di `looks.js` su `…dw2` / `…ew2`.
