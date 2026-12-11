@@ -120,6 +120,10 @@ const INTRO_PAGES = [
       anim: { seq: ['TRANSLATE_FORWARD', 'TRANSLATE_BACKWARD'], both: true } },
     { icon: '!', warn: true, html: '<strong>NON contano</strong>: le <em>rotazioni su se stessi</em> ✦ (piroette, anche con le stelle) e i <em>cambi di danza o di stile</em>. Nessun punto in più, nessuno in meno.',
       anim: { seq: ['HUB_FAR'], styles: true } },
+    // V39: la difficoltà cresce (fatti di LEVELS: durata sempre più lunga, 2 -> 3 -> 4 tessere, tre quarti di giro dai livelli a 4)
+    { icon: '↗', html: 'Livello dopo livello la sfida <strong>cresce</strong>: la sequenza modello è sempre <em>più lunga</em> (più movimenti da ricordare), le coppie fra cui scegliere passano da <em>2 a 3 e poi a 4</em>, e negli ultimi livelli arrivano anche i <em>tre quarti di giro</em>.' },
+    // V39: il punteggio
+    { icon: '★', html: 'Ogni livello superato vale <strong>1 punto</strong>. Ogni errore in quel livello toglie <strong>0,25</strong>, ma al massimo perdi <strong>mezzo punto</strong> per livello. Il punteggio è in alto a sinistra.' },
     { icon: '✎', name: true, account: true, html: 'Scrivi il tuo username' },
     { icon: '😉', account: true, html: 'Il livello raggiunto viene salvato e ripreso la prossima volta <strong>quando reinserisci lo stesso username</strong>. Ricordati bene il tuo username!' }
 ];
@@ -146,6 +150,11 @@ const INTERMEZZI = [
     /* 14 */ 'A Galatina, il 29 giugno, i tarantati andavano alla cappella di San Paolo a chiedere la guarigione. Di quel rito oggi resta la festa: una danza che non smette di girare.',
     /* 15 */ 'Hai ballato tutte e quindici le danze e la ronda ti saluta battendo le mani. Il cerchio però resta aperto: quando vuoi, si ricomincia.'
 ];
+
+// V39: PUNTEGGIO — 1 punto per livello superato, -0,25 per ogni errore in quel livello, al massimo -0,5
+const SCORE_PER_LEVEL = 1, SCORE_PER_ERROR = 0.25, SCORE_MAX_PENALTY = 0.5;
+function levelPoints(errors) { return SCORE_PER_LEVEL - Math.min(SCORE_MAX_PENALTY, SCORE_PER_ERROR * errors); }
+function fmtScore(v) { return (Math.round(v * 100) / 100).toString().replace('.', ','); }
 
 // V10: nombre de carreaux du niveau courant
 function tilesForLevel(level) {
@@ -1463,6 +1472,11 @@ class PizzicaGame {
     // ========================================
     // AFFICHAGE
     // ========================================
+    updateScoreDisplay() {             // V39: «Score : 3,75» in alto a sinistra, solo durante il gioco
+        const el = document.getElementById('score-display'); if (!el) return;
+        el.textContent = 'Score : ' + fmtScore(this.score || 0);
+    }
+
     updateLevelDisplay() {
         const levelInfo = LEVELS[this.currentLevel];
         const levelText = `LIVELLO ${this.currentLevel} - ${levelInfo.name.toUpperCase()}`;
@@ -1471,7 +1485,8 @@ class PizzicaGame {
             this.levelDisplayGame.textContent = levelText;
         }
         this.musicInfo.textContent = `${levelInfo.music}`;
-        this.demoLevelInfo.textContent = `Livello ${this.currentLevel} - Durata: ${levelInfo.duration}s - ${levelInfo.tiles} coppie`;
+        this.demoLevelInfo.textContent = `Livello ${this.currentLevel} - Durata: ${levelInfo.duration}s`;   // V39: senza «N coppie»
+        this.updateScoreDisplay();
     }
 
     createPreviewCouple() {
@@ -1564,6 +1579,7 @@ class PizzicaGame {
         this.tutorialCouple = null;
         this.tutorialScreen.style.display = 'none';
         this.homeScreen.style.display = 'flex';
+        document.body.classList.remove('in-game');   // V39
         this.remeasureAllCouples();      // V23: si l'ecran a tourne pendant le tutoriel, le carreau du menu se recale
     }
 
@@ -1593,6 +1609,7 @@ class PizzicaGame {
         }
         this.correctTileId = 0;
         this.isGameActive = true;
+        this.adminSkipping = true;          // V39: il salto admin non dà punti
         this.handleTileClick(0);
     }
 
@@ -1733,6 +1750,11 @@ class PizzicaGame {
             this.playerInfo.textContent = `${name}: progressi salvati solo su questo dispositivo (server non raggiungibile)`;
         }
         this.currentLevel = saved;
+        // V39: punteggio salvato accanto al livello (solo su questo dispositivo); si riparte da 0 al livello 1
+        let sc = 0;
+        try { sc = parseFloat(localStorage.getItem('pizzica-score-' + name.toLowerCase()) || '0') || 0; } catch (e) { sc = 0; }
+        this.score = saved > 1 ? Math.max(0, Math.min(saved - 1, sc)) : 0;
+        this.levelErrors = 0;
         this.preloadLevelMusic(saved);          // V28: la musica del livello ripreso e' pronta al PLAY
         this.playerLogged = true;
         this.updateLevelDisplay();
@@ -1743,6 +1765,7 @@ class PizzicaGame {
     saveProgress(level, completed = false) {
         const name = this.playerName; if (!name) return;
         try { localStorage.setItem('pizzica-level-' + name.toLowerCase(), String(level)); } catch (e) { /* privato */ }
+        try { localStorage.setItem('pizzica-score-' + name.toLowerCase(), String(this.score || 0)); } catch (e) { /* privato */ }   // V39
         fetch('/api/player/progress', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, level, completed }) })
             .then(r => r.ok ? r.json() : null)
             .then(p => { if (p) this.playerInfo.textContent = `${p.name}: livello ${p.level} salvato (record: livello ${p.best_level})`; })
@@ -1752,6 +1775,7 @@ class PizzicaGame {
     startDemo() {
         // V6 PRO: Annuler toutes sequences en cours
         this.cancelAllSequences();
+        document.body.classList.add('in-game'); this.updateScoreDisplay();   // V39
 
         this.btnPlay.disabled = true;
         this.result.style.display = 'none';
@@ -1844,7 +1868,7 @@ class PizzicaGame {
 
         // V17: minuterie = duree reelle de la sequence
         const realMs = sequenceDurationMs(this.currentSequence);
-        this.demoLevelInfo.textContent = `Livello ${this.currentLevel} - Durata: ${Math.ceil(realMs / 1000)}s - ${tilesForLevel(this.currentLevel)} coppie`;
+        this.demoLevelInfo.textContent = `Livello ${this.currentLevel} - Durata: ${Math.ceil(realMs / 1000)}s`;   // V39: senza «N coppie»
         this.startDemoTimer(realMs);
 
         this.runSequence(this.demoCouple, this.currentSequence, 0, () => {
@@ -2489,6 +2513,12 @@ class PizzicaGame {
             // Lancer les feux d'artifice
             this.launchFireworks();
 
+            // V39: punteggio — 1 punto per livello superato, -0,25 per errore in questo livello, al massimo -0,5
+            const gained = this.adminSkipping ? 0 : levelPoints(this.levelErrors || 0);
+            this.adminSkipping = false;
+            this.score = (this.score || 0) + gained; this.levelErrors = 0;
+            this.updateScoreDisplay();
+            const gainedTxt = `<p class="score-gained">+${fmtScore(gained)} punti · Score: ${fmtScore(this.score)}</p>`;
             // V22: progresso salvato in DB
             this.saveProgress(this.currentLevel >= CONFIG.MAX_LEVEL ? 1 : this.currentLevel + 1, this.currentLevel >= CONFIG.MAX_LEVEL);
             if (this.currentLevel >= CONFIG.MAX_LEVEL) {
@@ -2496,6 +2526,7 @@ class PizzicaGame {
                 resultContent.innerHTML = `
                     <h2 style="color: #ffd700;">HAI VINTO${who}!! 🎉</h2>
                     <p>Fantastico! Hai completato tutti i ${CONFIG.MAX_LEVEL} livelli!</p>
+                    ${gainedTxt}
                     <p class="level-info">Sei un vero campione della Pizzica! 🏆</p>
                 `;
                 this.btnNextLevel.style.display = 'none';
@@ -2508,6 +2539,7 @@ class PizzicaGame {
                 resultContent.innerHTML = `
                     <h2 style="color: #00ff00;">HAI VINTO${who}!! 🎊</h2>
                     <p>Bravissimo/a! Livello ${this.currentLevel} completato!</p>
+                    ${gainedTxt}
                     <p class="level-info">Prossimo: Livello ${this.currentLevel + 1} - ${LEVELS[this.currentLevel + 1].name}</p>
                     <p style="color: var(--neon-cyan); font-size: 0.9rem;">${LEVELS[this.currentLevel + 1].music}</p>
                 `;
@@ -2525,6 +2557,7 @@ class PizzicaGame {
             tile.classList.add('selected-wrong');
             document.getElementById(`tile-${this.correctTileId}`).classList.add('selected-correct');
 
+            this.levelErrors = (this.levelErrors || 0) + 1;     // V39: conta per il livello in corso (si rigioca lo stesso)
             // V6 PRO: Stocker la selection de l'utilisateur pour l'analyse d'erreur
             this.userSelectedTileId = tileId;
 
@@ -2630,6 +2663,7 @@ class PizzicaGame {
         // V23: apres le 15e niveau, le dernier intermezzo salue le joueur par-dessus le menu
         const finished = this.result.className === 'complete';
         this.currentLevel = 1;
+        this.score = 0; this.levelErrors = 0;     // V39: si riparte dal livello 1, quindi da 0 punti
         this.result.style.display = 'none';
         this.btnNextLevel.style.display = 'none';
         this.btnRetryDemo.style.display = 'none';
@@ -2639,6 +2673,7 @@ class PizzicaGame {
         // Retour a l'ecran d'accueil
         this.gameScreen.style.display = 'none';
         this.homeScreen.style.display = 'flex';
+        document.body.classList.remove('in-game');   // V39
 
         this.updateLevelDisplay();
         this.resetGameState();

@@ -645,3 +645,11 @@ file per file. I rendu «lisci» completi sono stati abbandonati; i 6 file del p
 **Nome del file.** `looks.js`: `PIZZICA_LOOK.file(m, look, tag, shoes)`: per lui nell'aspetto 2 (nomi in
 `VARIANT_STEM`) si aggiunge «h» (nere) o «wh» (bianche); lei e l'aspetto 1 non cambiano. Nessuna chiave nuova nella
 matrice, server invariato. Per tornare ai capelli corti basta cambiare `variant()` in `looks.js` (`''` / `'w2'`).
+
+## 20. V39 — (fuori dalla danza) punteggio e introduzione
+
+Non tocca gli sprite. Punteggio: `levelPoints(errors) = 1 − min(0,5; 0,25 × errors)` in `game.js`, sommato alla vittoria
+del livello; `this.levelErrors` conta gli errori del livello in corso (un errore fa rigiocare lo stesso livello).
+Mostrato in `#score-display` (in alto a sinistra, solo con `body.in-game`), salvato in `localStorage`
+`pizzica-score-<nome>`; il server non lo riceve. Introduzione: due pagine nuove (la sfida cresce, il punteggio),
+anche in REGOLE. Dettagli e casi limite nel CHANGELOG (V39).

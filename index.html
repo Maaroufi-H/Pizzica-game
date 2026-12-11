@@ -7,7 +7,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#0a0a0a">
     <title>Pizzica Master</title>
-    <link rel="stylesheet" href="style.css?v=3800">
+    <link rel="stylesheet" href="style.css?v=3900">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-192.png">
@@ -141,6 +141,9 @@
     <!-- ============================================
          ECRAN DE JEU (4 carreaux)
          ============================================ -->
+    <!-- V39: punteggio, in alto a sinistra durante il gioco (demo e scelta) -->
+    <div id="score-display" aria-live="polite">Score : 0</div>
+
     <div id="game-screen" style="display: none;">
         <header id="game-ui-small">
             <h2>Pizzica Master</h2>
@@ -236,7 +239,7 @@
     <div id="fireworks-container"></div>
 
 
-    <script src="looks.js?v=3800"></script>
-    <script src="game.js?v=3800"></script>
+    <script src="looks.js?v=3900"></script>
+    <script src="game.js?v=3900"></script>
 </body>
 </html>

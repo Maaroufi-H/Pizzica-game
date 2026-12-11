@@ -1861,3 +1861,13 @@ button:disabled {
     box-shadow: 0 0 18px rgba(0, 255, 204, 0.55);
 }
 #btn-review:active, #btn-review-back:active { transform: scale(0.96); }
+
+/* V39: punteggio in alto a sinistra, piccolo, visibile solo durante il gioco (demo e scelta) */
+#score-display {
+    position: fixed; top: 6px; left: 8px; z-index: 900; display: none;
+    font-size: 0.8rem; font-weight: bold; color: var(--neon-gold, #ffd700);
+    background: rgba(0, 0, 0, 0.45); padding: 2px 8px; border-radius: 10px; pointer-events: none;
+    font-variant-numeric: tabular-nums;
+}
+body.in-game #score-display { display: block; }
+.score-gained { color: var(--neon-gold, #ffd700); font-weight: bold; margin: 4px 0; }
