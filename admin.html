@@ -43,10 +43,25 @@
         #history table { margin-top: 8px; }
         #history button { padding: 5px 12px; font-size: .8rem; margin-right: 6px; }
         #history .cur { color: #00ffcc; font-size: .75rem; }
+        /* V36: anteprima capelli lunghi (da validare) */
+        #hair-preview { border: 3px solid #ffd700; border-radius: 10px; padding: 12px; margin: 10px 0 18px; background: #2a2430; }
+        #hair-preview h2 { margin: 0 0 4px; color: #ffd700; }
+        #hair-preview .row { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; align-items: flex-end; }
+        #hair-preview .row > b { width: 100%; color: #fff; }
+        #hair-preview figure { margin: 0; text-align: center; color: #ddd; font-size: .8rem; }
+        #hair-preview .head { width: 200px; height: 200px; overflow: hidden; position: relative; background: #d6c8b0; border-radius: 6px; }
+        #hair-preview .head img { position: absolute; width: 640px; height: 640px; left: -220px; top: -40px; }
+        #hair-preview .whole { width: 320px; height: 320px; background: #d6c8b0; border-radius: 6px; }
+        #hair-preview .new { outline: 3px solid #00ffcc; }
     </style>
 </head>
 <body>
     <h1>Pizzica Master — matrice dei movimenti</h1>
+    <section id="hair-preview">
+        <h2>Anteprima capelli lunghi (da validare)</h2>
+        <div class="sub">Prototipo V36 su tre passi, solo aspetto «Nuovo»: capelli di lui mezzo-lunghi (fino al fondo della nuca, punte mosse, frangia di lato). Non ancora nel gioco.</div>
+        <div id="hair-rows"></div>
+    </section>
     <div class="sub">Assegna a ogni <b>stato della macchina</b> il movimento di danza di lui e di lei. Le animazioni vengono da vera motion capture (CMU) e, per i passi f–l, da <b>video reali di pizzica</b> analizzati immagine per immagine; i passi «a tempo» seguono il battito della musica del livello.</div>
 
     <div class="help">
@@ -316,5 +331,24 @@
     load();
     if ($('#token').value) loadPlayers();
     </script>
+<script>
+/* V36: anteprima capelli lunghi: testa x4 (animata) e ballerino intero x2, corti / lunghi, scarpe nere e bianche */
+(function () {
+    var V = '?v=3600';
+    var rows = [['Passo m14 (96 bpm)', 'm14d@96', 'm14dh@96', 'm14dw2@96', 'm14dwh@96'],
+                ['Passo m21 (96 bpm)', 'm21d@96', 'm21dh@96', 'm21dw2@96', 'm21dwh@96'],
+                ['Passo a (m9, motion capture)', 'm9e', 'm9eh', 'm9ew2', 'm9ewh']];
+    var names = ['corti, scarpe nere', 'LUNGHI, scarpe nere', 'corti, scarpe bianche', 'LUNGHI, scarpe bianche'];
+    var out = '';
+    rows.forEach(function (r) {
+        out += '<div class="row"><b>' + r[0] + ' — testa ×4</b>';
+        for (var i = 1; i < 5; i++) out += '<figure><div class="head' + (i % 2 === 0 ? ' new' : '') + '"><img src="' + r[i] + '.webp' + V + '" alt=""></div>' + names[i - 1] + '</figure>';
+        out += '</div><div class="row"><b>' + r[0] + ' — intero ×2</b>';
+        for (var j = 1; j < 5; j++) out += '<figure><img class="whole' + (j % 2 === 0 ? ' new' : '') + '" src="' + r[j] + '.webp' + V + '" alt=""><br>' + names[j - 1] + '</figure>';
+        out += '</div>';
+    });
+    document.getElementById('hair-rows').innerHTML = out;
+})();
+</script>
 </body>
 </html>

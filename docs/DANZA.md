@@ -598,3 +598,20 @@ sì dell'owner: rendere i 73 sprite (`python tools/v35_scarpe_bianche2.py <pose>
 **V36 — validato.** L'owner ha detto sì: i 73 sprite sono resi (`m14dw2…m30dw2@{96,99,129,144}`, `m9ew2…m13ew2`,
 stesso numero di immagini delle nere) e `looks.js` fa puntare «Bianche» su `…dw2` / `…ew2`. La sezione d'anteprima
 è tolta dall'admin.
+
+## 17. V36 — capelli lunghi di lui (anteprima da validare)
+
+**Richiesta.** «Un'altra pettinatura per lui, capelli un po' lunghi e aggraziati», come opzione dell'aspetto 2 (come
+le scarpe): chiave futura `HAIR` = `hc` (corti, di sempre) / `hl` (lunghi), senza cambiare i passi.
+
+**Il disegno** (`tools/v26_aspetto2.py`, `HAIR_LONG`; di base False, gli sprite di sempre non cambiano). Tutti i punti
+sono in unità del raggio della testa e ruotano con la sua inclinazione: i capelli non si staccano mai. Dietro la
+testa: calotta più due bande che scendono fino al fondo della nuca, punte girate in fuori; il lato dell'orecchio è un
+po' più corto (asimmetria naturale). Le punte restano un poco indietro rispetto all'inclinazione (sway = −sin(tilt) ×
+0,22 r): un movimento morbido senza simulazione. Davanti: frangia morbida spostata di lato, alta sulla fronte (occhi e
+bocca liberi), una riga e due ciocche più chiare (84,58,42) sul bruno scuro di sempre, contorno fine.
+
+**Prototipo** (`tools/v36_capelli_lunghi.py [--bianche]`): `m14dh@96`, `m21dh@96`, `m9eh` (scarpe nere) e `m14dwh@96`,
+`m21dwh@96`, `m9ewh` (scarpe bianche V35), stesso numero di immagini degli originali; sezione in cima all'admin.
+Dopo il sì: rendere tutti i passi nelle due varianti e aggiungere `HAIR` a `looks.js`, al gioco, all'admin e al filtro
+di `deploy/server.mjs` (come `SHOES`).

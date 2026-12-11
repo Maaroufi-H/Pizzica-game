@@ -110,6 +110,44 @@ def shoe2(d, sole, sgn, u, ground, color, length, thick, heel=False):
     return (hx, hy)
 
 
+# ------------------------------------------------------------ V36: capelli lunghi di lui (opzione, prototipo)
+HAIR_LONG = False                   # False = capelli corti di sempre (sprite identici a prima)
+HAIR_HI = (84, 58, 42)              # riflesso delle ciocche, stessa famiglia del bruno scuro bd.HAIR
+
+
+def _hp(hc, r, tilt, pts):
+    """punti in unità di raggio, attaccati alla testa: ruotano con l'inclinazione della testa"""
+    a = math.radians(tilt); ca, sa = math.cos(a), math.sin(a)
+    return [(hc[0] + (x * ca - y * sa) * r, hc[1] + (x * sa + y * ca) * r) for x, y in pts]
+
+
+def long_hair_back(d, hc, r, tilt):
+    """massa dietro la testa: calotta + due bande che scendono fino al fondo della nuca / inizio spalle, punte ondulate.
+    Le punte restano un po' indietro rispetto all'inclinazione (sway), mai staccate dalla testa."""
+    sw = -math.sin(math.radians(tilt)) * 0.22
+    pts = [(-0.70, 0.95), (-0.80 + sw, 1.30), (-0.98 + sw, 1.22), (-1.20 + sw, 1.42), (-1.12 + sw * 0.6, 1.02),
+           (-1.12, 0.50), (-1.10, -0.15), (-0.98, -0.62), (-0.66, -0.98), (0.0, -1.12), (0.66, -0.98), (0.98, -0.62),
+           (1.08, -0.15), (1.06, 0.40), (1.04 + sw * 0.6, 0.86), (1.16 + sw, 1.12), (0.94 + sw, 1.06), (0.80 + sw, 1.14),
+           (0.74, 0.80), (0.60, 0.30), (0.0, 0.10), (-0.60, 0.30)]
+    P = _hp(hc, r, tilt, pts)
+    d.polygon(P, fill=bd.HAIR, outline=bd.LINE, width=max(1, int(bd.SS * 0.9)))
+    for side in (-1, 1):                    # due ciocche chiare che seguono la caduta
+        for x0 in (0.94,):
+            c = _hp(hc, r, tilt, [(side * x0, 0.0), (side * (x0 + 0.04) + sw * 0.5, 0.55), (side * (x0 - 0.02) + sw, 0.95 if side > 0 else 1.15)])
+            d.line(c, fill=HAIR_HI, width=max(1, int(bd.SS * 0.8)), joint='curve')
+
+
+def long_hair_front(d, hc, r, tilt):
+    """calotta sopra la fronte con frangia morbida spostata di lato e riga; lascia liberi occhi e bocca"""
+    pts = [(-1.04, 0.32), (-1.06, -0.25), (-0.86, -0.78), (-0.40, -1.08), (0.20, -1.10), (0.72, -0.86), (1.02, -0.40),
+           (1.04, 0.00), (0.90, -0.34), (0.60, -0.54), (0.20, -0.58), (-0.20, -0.50), (-0.55, -0.30), (-0.82, 0.02)]
+    P = _hp(hc, r, tilt, pts)
+    d.polygon(P, fill=bd.HAIR)
+    d.line(P + [P[0]], fill=bd.LINE, width=max(1, int(bd.SS * 0.9)), joint='curve')
+    d.line(_hp(hc, r, tilt, [(0.30, -1.06), (0.26, -0.80), (0.18, -0.56)]), fill=HAIR_HI, width=max(1, int(bd.SS * 0.8)), joint='curve')
+    d.line(_hp(hc, r, tilt, [(-0.55, -0.92), (-0.75, -0.55), (-0.88, -0.05)]), fill=HAIR_HI, width=max(1, int(bd.SS * 0.8)), joint='curve')
+
+
 # ------------------------------------------------------------ lui
 def render_man3(fv, scale_ref):
     W, H, SS, BASE_PX, LINE, OUTL = bd.W, bd.H, bd.SS, bd.BASE_PX, bd.LINE, bd.OUTL
@@ -175,9 +213,12 @@ def render_man3(fv, scale_ref):
         r = 8.7 * u; hc = (head[0], head[1] - 3.0 * u)
         tilt = math.degrees(math.atan2(head[0] - neck[0], neck[1] - head[1]))
         d.ellipse([hc[0] + r * 0.82 - 1.5 * u, hc[1] - 0.5 * u, hc[0] + r * 0.82 + 1.5 * u, hc[1] + 3.2 * u], fill=bd.SKIN_D)
+        if HAIR_LONG: long_hair_back(d, hc, r, tilt)
         d.ellipse([hc[0] - r, hc[1] - r, hc[0] + r, hc[1] + r * 1.04], fill=bd.SKIN)
-        d.pieslice([hc[0] - r * 1.03, hc[1] - r * 1.08, hc[0] + r * 1.03, hc[1] + r * 0.30], start=180 + tilt, end=360 + tilt, fill=bd.HAIR)
-        d.ellipse([hc[0] - r, hc[1] - r * 0.35, hc[0] - r * 0.62, hc[1] + r * 0.35], fill=bd.HAIR)
+        if HAIR_LONG: long_hair_front(d, hc, r, tilt)
+        else:
+            d.pieslice([hc[0] - r * 1.03, hc[1] - r * 1.08, hc[0] + r * 1.03, hc[1] + r * 0.30], start=180 + tilt, end=360 + tilt, fill=bd.HAIR)
+            d.ellipse([hc[0] - r, hc[1] - r * 0.35, hc[0] - r * 0.62, hc[1] + r * 0.35], fill=bd.HAIR)
         for ex in (-0.36 * r, 0.32 * r):
             d.ellipse([hc[0] + ex - 0.09 * r, hc[1] + 0.04 * r, hc[0] + ex + 0.09 * r, hc[1] + 0.23 * r], fill=LINE)
         d.arc([hc[0] - 0.40 * r, hc[1] + 0.24 * r, hc[0] + 0.40 * r, hc[1] + 0.70 * r], start=20, end=160, fill=LINE, width=int(OUTL))
