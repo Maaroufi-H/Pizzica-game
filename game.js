@@ -311,10 +311,19 @@ const LOOK_FROM_PLAYER = (() => { try { const v = sessionStorage.getItem('pizzic
 if (LOOK_FROM_PLAYER) { DANCE_LOOK.man = DANCE_LOOK.woman = LOOK_FROM_PLAYER; }
 if (LOOK_FROM_URL) { DANCE_LOOK.man = LOOK_FROM_URL.man; DANCE_LOOK.woman = LOOK_FROM_URL.woman; }
 function lookLabel() { return 'BALLERINI: ' + (DANCE_LOOK.man === '2' && DANCE_LOOK.woman === '2' ? 'NUOVI' : 'ATTUALI'); }
+// V34: SCARPE di lui nell'aspetto 2: 'n' nere (valore di base) | 'w' bianche. Chiave SHOES della matrice
+// ('sn' / 'sb' in dance-config.json, salvata dall'amministrazione) oppure, senza salvare, l'indirizzo ?shoes=w
+// (?shoes=n = nere). L'indirizzo vince sulla matrice. Non conta per lei né per l'aspetto 1.
+const DANCE_SHOES = { man: 'n' };
+const SHOES_FROM_URL = (() => {
+    try { const v = new URLSearchParams(location.search).get('shoes'); return /^[wn]$/.test(v) ? v : null; } catch (e) { return null; }
+})();
+if (SHOES_FROM_URL) DANCE_SHOES.man = SHOES_FROM_URL;
 // V33: la corrispondenza aspetto 1 -> aspetto 2 sta in UN solo posto, looks.js (PIZZICA_LOOK), condiviso con
 // admin.html: passi a tempo «…c» -> «…d», passi a–e (CMU) «m9b» -> «m9e» ecc.; senza versione 2 resta l'immagine 1.
+// V34: quarto argomento = scarpe («…dw» / «…ew» per lui, aspetto 2, bianche; senza quella versione restano le nere).
 function moveFile(m, role) {
-    return PIZZICA_LOOK.file(m, DANCE_LOOK[role], currentTempo().tag);
+    return PIZZICA_LOOK.file(m, DANCE_LOOK[role], currentTempo().tag, role === 'man' ? DANCE_SHOES.man : 'n');
 }
 function moveImg(role, key, turns) {
     return moveFile(moveOf(role, key, turns), role);
@@ -346,6 +355,8 @@ function loadDanceConfig() {
                 const v = c[role] && c[role].LOOK;
                 if (typeof v === 'string' && /^[mw][12]$/.test(v)) DANCE_LOOK[role] = v[1];
             });
+            // V34: scarpe di lui ('sb' bianche / 'sn' nere), come LOOK; l'indirizzo ?shoes= ha la precedenza
+            if (!SHOES_FROM_URL) { const s = c.man && c.man.SHOES; if (s === 'sb' || s === 'sn') DANCE_SHOES.man = s === 'sb' ? 'w' : 'n'; }
         })
         .catch(() => {});
 }

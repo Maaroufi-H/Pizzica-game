@@ -68,8 +68,10 @@
         <b>Aspetto dei personaggi.</b> «Attuale» è il disegno di sempre; «Nuovo» è il secondo disegno (stessi passi, stessi tempi).
         La scelta si salva insieme alla matrice e non cambia i passi. Per provare senza salvare: aggiungi <code>?look=2</code>
         all'indirizzo del gioco (<code>?look=21</code> = solo lui nuovo, <code>?look=12</code> = solo lei nuova).
+        Nell'aspetto «Nuovo» lui può avere le scarpe <b>nere</b> (di sempre) o <b>bianche</b>: prova con <code>?look=2&amp;shoes=w</code>.
         <div style="margin-top:8px">
             Lui: <select id="look-man"><option value="1">Attuale</option><option value="2">Nuovo</option></select>
+            &nbsp; Scarpe di lui: <select id="look-shoes" title="Solo con «Lui: Nuovo»"><option value="n">Nere</option><option value="w">Bianche</option></select>
             &nbsp; Lei: <select id="look-woman"><option value="1">Attuale</option><option value="2">Nuovo</option></select>
             &nbsp; <button id="btn-apply" style="background:#ffd700;color:#2a1600;font-weight:bold;border:0;border-radius:20px;padding:8px 22px;cursor:pointer">APPLICA</button>
             <span style="font-size:.8rem;color:#aaa">cambia solo i personaggi: i passi della matrice restano quelli salvati</span>
@@ -97,7 +99,7 @@
         <div class="cards" id="cards"></div>
     </div>
 
-    <script src="looks.js?v=3300"></script>
+    <script src="looks.js?v=3400"></script>
     <script>
     // ------ les memes listes que game.js (source de verite: dance-config.json + defauts ici)
     const MOVES = {
@@ -174,13 +176,25 @@
     // V26: aspetto di lui e di lei ('1' attuale, '2' nuovo); salvato nella matrice come chiave LOOK ('m1'/'m2', 'w1'/'w2')
     const look = { man: '1', woman: '1' };
     const LOOK_PREFIX = { man: 'm', woman: 'w' };
-    function readLook(c) { ['man', 'woman'].forEach(role => { const v = c && c[role] && c[role].LOOK; look[role] = (typeof v === 'string' && /^[mw]2$/.test(v)) ? '2' : '1'; }); }
-    function showLook() { $('#look-man').value = look.man; $('#look-woman').value = look.woman; }
-    function withLook() { const out = { man: { ...config.man }, woman: { ...config.woman } }; ['man', 'woman'].forEach(role => { out[role].LOOK = LOOK_PREFIX[role] + look[role]; }); return out; }
+    // V34: scarpe di lui nell'aspetto 2 ('n' nere / 'w' bianche); chiave SHOES della matrice ('sn' / 'sb'), solo per lui
+    const shoes = { man: 'n' };
+    const SHOES_KEY = { n: 'sn', w: 'sb' };
+    function readLook(c) {
+        ['man', 'woman'].forEach(role => { const v = c && c[role] && c[role].LOOK; look[role] = (typeof v === 'string' && /^[mw]2$/.test(v)) ? '2' : '1'; });
+        const s = c && c.man && c.man.SHOES; shoes.man = s === 'sb' ? 'w' : 'n';
+    }
+    function showLook() { $('#look-man').value = look.man; $('#look-woman').value = look.woman; $('#look-shoes').value = shoes.man; $('#look-shoes').disabled = look.man !== '2'; }
+    function withLook() {
+        const out = { man: { ...config.man }, woman: { ...config.woman } };
+        ['man', 'woman'].forEach(role => { out[role].LOOK = LOOK_PREFIX[role] + look[role]; });
+        out.man.SHOES = SHOES_KEY[shoes.man];
+        return out;
+    }
 
     // V33: la corrispondenza aspetto 1 -> aspetto 2 sta in looks.js (PIZZICA_LOOK), la stessa del gioco
+    // V34: quarto argomento = scarpe di lui (conta solo nell'aspetto 2)
     function moveOf(role, id) { return MOVES[role].find(x => x.id === id) || MOVES[role][0]; }
-    function imgOf(role, id) { return PIZZICA_LOOK.file(moveOf(role, id), look[role], 96); }
+    function imgOf(role, id) { return PIZZICA_LOOK.file(moveOf(role, id), look[role], 96, role === 'man' ? shoes.man : 'n'); }
     const LOOK_NAME = { '1': 'Attuale', '2': 'Nuovo' };
     function render() {
         tbody.innerHTML = '';
@@ -200,7 +214,7 @@
             $('#btn-save').disabled = false;
         }));
         // V33: titolo con l'aspetto mostrato e, su ogni carta, un badge che dice quale disegno si vede davvero
-        $('#lib-look').innerHTML = `Aspetto mostrato: lui <b>${LOOK_NAME[look.man]}</b>, lei <b>${LOOK_NAME[look.woman]}</b>` +
+        $('#lib-look').innerHTML = `Aspetto mostrato: lui <b>${LOOK_NAME[look.man]}</b>${look.man === '2' ? ' (scarpe <b>' + (shoes.man === 'w' ? 'bianche' : 'nere') + '</b>)' : ''}, lei <b>${LOOK_NAME[look.woman]}</b>` +
             (look.man === '2' || look.woman === '2' ? ' — ogni carta porta il badge <span class="badge new" style="position:static">NUOVO</span> se l\'immagine è quella del secondo disegno' : '');
         $('#cards').innerHTML = ['man', 'woman'].map(role => MOVES[role].map(m => {
             const isNew = look[role] === '2' && PIZZICA_LOOK.has2(m);
@@ -245,10 +259,11 @@
         if (r.ok) {
             const saved = await r.json();
             const lk = role => (saved[role] && saved[role].LOOK === LOOK_PREFIX[role] + '2') ? 'nuovo' : 'attuale';
-            say(`Salvata ✓ «${name}» — matrice attiva. Aspetto salvato: lui ${lk('man')}, lei ${lk('woman')}.`);
+            const sh = saved.man && saved.man.SHOES === 'sb' ? ', scarpe bianche' : '';
+            say(`Salvata ✓ «${name}» — matrice attiva. Aspetto salvato: lui ${lk('man')}${sh}, lei ${lk('woman')}.`);
             // V30: apre il gioco con l'aspetto appena salvato (l'indirizzo vince su ogni altra scelta)
             const a = document.createElement('a');
-            a.href = `/?look=${look.man}${look.woman}&t=${Date.now()}`; a.target = '_blank'; a.textContent = ' ▶ Apri il gioco con questi ballerini';
+            a.href = `/?look=${look.man}${look.woman}&shoes=${shoes.man}&t=${Date.now()}`; a.target = '_blank'; a.textContent = ' ▶ Apri il gioco con questi ballerini';
             a.style.cssText = 'margin-left:10px;color:#ffd700;font-weight:bold';
             $('#msg').appendChild(a);
             loadHistory();
@@ -289,13 +304,15 @@
             STATES.forEach(([k]) => { out[role][k] = (active[role] && active[role][k]) || DEFAULTS[role][k]; });
             out[role].LOOK = LOOK_PREFIX[role] + chosen[role];
         });
-        const name = ($('#name').value.trim() || 'matrice attiva') + ' (aspetto ' + (chosen.man === '2' ? 'nuovo' : 'attuale') + '/' + (chosen.woman === '2' ? 'nuovo' : 'attuale') + ')';
+        out.man.SHOES = SHOES_KEY[shoes.man];                     // V34: anche le scarpe di lui, mai i passi
+        const name = ($('#name').value.trim() || 'matrice attiva') + ' (aspetto ' + (chosen.man === '2' ? 'nuovo' : 'attuale') + (chosen.man === '2' && shoes.man === 'w' ? ' scarpe bianche' : '') + '/' + (chosen.woman === '2' ? 'nuovo' : 'attuale') + ')';
         const r = await fetch('/api/dance-config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...out, name }) });
         if (r.ok) { say('Aspetto applicato ✓ (passi invariati). Ricarico…'); setTimeout(() => location.reload(), 400); }
         else say(`NON applicato: errore ${r.status}: ${await r.text()}`);
     });
-    $('#btn-reset').addEventListener('click', () => { config = JSON.parse(JSON.stringify(DEFAULTS)); look.man = look.woman = '1'; showLook(); render(); say('Valori di base ripristinati (non ancora salvati).'); });
-    ['man', 'woman'].forEach(role => $('#look-' + role).addEventListener('change', e => { look[role] = e.target.value; render(); $('#btn-save').disabled = false; }));
+    $('#btn-reset').addEventListener('click', () => { config = JSON.parse(JSON.stringify(DEFAULTS)); look.man = look.woman = '1'; shoes.man = 'n'; showLook(); render(); say('Valori di base ripristinati (non ancora salvati).'); });
+    ['man', 'woman'].forEach(role => $('#look-' + role).addEventListener('change', e => { look[role] = e.target.value; showLook(); render(); $('#btn-save').disabled = false; }));
+    $('#look-shoes').addEventListener('change', e => { shoes.man = e.target.value; render(); $('#btn-save').disabled = false; });   // V34
     load();
     if ($('#token').value) loadPlayers();
     </script>

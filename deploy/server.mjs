@@ -124,6 +124,8 @@ const server = createServer(async (req, res) => {
                     for (const role of ['man', 'woman']) {
                         for (const [k, v] of Object.entries(cfg[role] || {})) {
                             if (/^[A-Z_]{1,8}$/.test(k) && /^[mw]\d{1,2}$/.test(String(v))) clean[role][k] = String(v);
+                            // V34: scarpe di lui ('sb' bianche / 'sn' nere), solo questa chiave e solo questi due valori
+                            else if (role === 'man' && k === 'SHOES' && /^s[bn]$/.test(String(v))) clean[role][k] = String(v);
                         }
                     }
                     await fsp.writeFile(join(ROOT, 'dance-config.json'), JSON.stringify(clean, null, 2));

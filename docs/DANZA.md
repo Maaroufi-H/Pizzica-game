@@ -539,3 +539,38 @@ libreria porta il titolo «Aspetto mostrato: lui …, lei …» e ogni carta un 
 disegno) o «attuale». APPLICA (V32: solo la chiave LOOK, passi invariati) e l'assenza di token (V31) non cambiano.
 Da ricordare sul server: la cartella `versions/admin` è un collegamento alla versione pubblicata e va aggiornata a
 ogni deploy, altrimenti si usa un'amministrazione vecchia.
+
+
+## 15. V34 — scarpe bianche per lui nell'aspetto «Nuovo», a scelta
+
+**Richiesta.** Nell'aspetto 2 lui porta scarpe nere (`bvh_dancer.SHOE = (16, 16, 18)`): l'owner le vuole **bianche**,
+tenendo la scelta «nere» (di sempre) / «bianche».
+
+**Gli sprite** (`tools/v34_scarpe_bianche.py`): nessun ricolore dei pixel. Gli sprite sono **ri-resi** dagli stessi
+motori dell'aspetto 2 (`tools/v26_aspetto2.py` per i passi a tempo f…v, medley l compreso; `tools/v33_aspetto2_cmu.py`
+per i passi a–e CMU), con le stesse catture (`pose_training.npz`, `pose_basic.npz`, BVH CMU), le stesse boucle, la
+stessa scala e lo stesso riquadro (la taglia è calcolata su tutti i passi, anche quando se ne rende uno solo): l'unica
+differenza è `bvh_dancer.SHOE`, messo a bianco (246, 246, 242). Il contorno scuro resta quello di sempre (`taper`
+disegna prima il contorno `LINE`, poi il riempimento): la scarpa si legge anche sul lastricato chiaro. Prova di
+determinismo: rendendo di nuovo `m9` con le scarpe nere si ottiene un file **identico bit per bit** a `m9e.webp`;
+con le scarpe bianche le differenze stanno sulle scarpe più il rumore di codifica WebP (quality 62) che cambia
+quando cambia il contenuto delle immagini. File nuovi (suffisso «w»): `m14dw…m30dw@{96,99,129,144}.webp` (68) e
+`m9ew…m13ew.webp` (5), stesso numero di immagini degli sprite «d» / «e», che non vengono toccati (cache di 24 h).
+Tavole di confronto (`--prima`): sopra le scarpe nere, sotto le bianche, le stesse immagini, su fondo chiaro.
+
+**Un solo posto per il nome del file.** `looks.js`: `PIZZICA_LOOK.file(m, look, tag, shoes)` con `shoes` = `'n'`
+(nere, valore di base) | `'w'` (bianche); conta solo per lui e solo nell'aspetto 2 (`…d` → `…dw` per gli id m14–m30,
+tabella `FIXED_WHITE` per m9e…m13e); `hasWhite(m)`. Senza versione bianca restano le nere; senza aspetto 2 resta
+l'aspetto 1: mai un'immagine rotta. `game.js` (`moveFile`) e `admin.html` (`imgOf`) chiamano la stessa funzione.
+
+**La scelta.** `DANCE_SHOES.man` in `game.js`. Sorgenti, in ordine di precedenza: l'indirizzo (`?shoes=w` bianche,
+`?shoes=n` nere, insieme a `?look=2`), poi la matrice salvata (`dance-config.json`: `man.SHOES = 'sb' | 'sn'`, letta
+in `loadDanceConfig` come LOOK), poi il valore di base (nere). **Server**: il filtro di `deploy/server.mjs` accettava
+solo valori `[mw]` + cifra; ora accetta anche, per il solo ruolo `man`, la chiave `SHOES` coi valori `sb` / `sn`
+(niente altro). Da ricordare al deploy: il servizio esegue il `server.mjs` del deposito maestro, che va aggiornato;
+con un server vecchio la chiave viene scartata in silenzio e le scarpe restano nere.
+
+**Amministrazione.** Select «Scarpe di lui: Nere / Bianche» accanto a «Lui: Attuale / Nuovo», attivo solo con «Lui:
+Nuovo». «Salva la matrice» e **APPLICA** (V32: rilegge la matrice attiva, cambia solo LOOK e ora SHOES, salva,
+ricarica) portano la scelta; libreria, anteprime della matrice, titolo «Aspetto mostrato: lui Nuovo (scarpe bianche)»
+e il link «Apri il gioco» (`?look=…&shoes=…`) la seguono; il badge NUOVO non cambia (dice il disegno, non le scarpe).
