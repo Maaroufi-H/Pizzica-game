@@ -311,11 +311,10 @@ const LOOK_FROM_PLAYER = (() => { try { const v = sessionStorage.getItem('pizzic
 if (LOOK_FROM_PLAYER) { DANCE_LOOK.man = DANCE_LOOK.woman = LOOK_FROM_PLAYER; }
 if (LOOK_FROM_URL) { DANCE_LOOK.man = LOOK_FROM_URL.man; DANCE_LOOK.woman = LOOK_FROM_URL.woman; }
 function lookLabel() { return 'BALLERINI: ' + (DANCE_LOOK.man === '2' && DANCE_LOOK.woman === '2' ? 'NUOVI' : 'ATTUALI'); }
-function lookFile(role, file) {
-    return DANCE_LOOK[role] === '2' && /c$/.test(file) ? file.slice(0, -1) + 'd' : file;
-}
+// V33: la corrispondenza aspetto 1 -> aspetto 2 sta in UN solo posto, looks.js (PIZZICA_LOOK), condiviso con
+// admin.html: passi a tempo «…c» -> «…d», passi a–e (CMU) «m9b» -> «m9e» ecc.; senza versione 2 resta l'immagine 1.
 function moveFile(m, role) {
-    return m.tempo ? `${lookFile(role, m.file || m.id)}@${currentTempo().tag}.webp` : m.img;
+    return PIZZICA_LOOK.file(m, DANCE_LOOK[role], currentTempo().tag);
 }
 function moveImg(role, key, turns) {
     return moveFile(moveOf(role, key, turns), role);

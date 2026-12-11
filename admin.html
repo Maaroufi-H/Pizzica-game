@@ -30,6 +30,13 @@
         .card { background: rgba(22,22,58,.7); border: 1px solid #5555ff; border-radius: 10px; padding: 8px; width: 150px; text-align: center; font-size: .75rem; color: #ccc; }
         .card img { width: 110px; height: 110px; object-fit: contain; display: block; margin: 0 auto 6px; background: rgba(0,0,0,.35); border-radius: 8px; }
         .card b { color: #ffd700; display: block; }
+        /* V33: badge sull'immagine della carta: l'aspetto davvero mostrato */
+        .card { position: relative; }
+        .badge { position: absolute; top: 12px; right: 12px; font-size: .62rem; font-weight: bold; letter-spacing: 1px; padding: 2px 6px; border-radius: 8px; }
+        .badge.new { background: #ffd700; color: #2a1600; }
+        .badge.old { background: #555; color: #ddd; }
+        #lib-look { font-size: .85rem; color: #ddd; margin: -6px 0 10px; }
+        #lib-look b { color: #ffd700; }
         .help { background: rgba(22,22,58,.55); border: 1px solid #5555ff; border-radius: 10px; padding: 10px 14px; font-size: .85rem; color: #ddd; margin-bottom: 14px; line-height: 1.5; }
         .help b { color: #ffd700; }
         input[type=text] { background: #1a1a2a; color: #fff; border: 1px solid #5555ff; border-radius: 8px; padding: 8px 10px; width: 220px; }
@@ -86,9 +93,11 @@
 
     <div class="lib">
         <h2>Libreria dei movimenti disponibili</h2>
+        <div id="lib-look"></div>
         <div class="cards" id="cards"></div>
     </div>
 
+    <script src="looks.js?v=3300"></script>
     <script>
     // ------ les memes listes que game.js (source de verite: dance-config.json + defauts ici)
     const MOVES = {
@@ -169,7 +178,10 @@
     function showLook() { $('#look-man').value = look.man; $('#look-woman').value = look.woman; }
     function withLook() { const out = { man: { ...config.man }, woman: { ...config.woman } }; ['man', 'woman'].forEach(role => { out[role].LOOK = LOOK_PREFIX[role] + look[role]; }); return out; }
 
-    function imgOf(role, id) { const m = MOVES[role].find(x => x.id === id) || MOVES[role][0]; const f = m.file || m.id; return m.tempo ? `${look[role] === '2' && /c$/.test(f) ? f.slice(0, -1) + 'd' : f}@96.webp` : m.img; }
+    // V33: la corrispondenza aspetto 1 -> aspetto 2 sta in looks.js (PIZZICA_LOOK), la stessa del gioco
+    function moveOf(role, id) { return MOVES[role].find(x => x.id === id) || MOVES[role][0]; }
+    function imgOf(role, id) { return PIZZICA_LOOK.file(moveOf(role, id), look[role], 96); }
+    const LOOK_NAME = { '1': 'Attuale', '2': 'Nuovo' };
     function render() {
         tbody.innerHTML = '';
         STATES.forEach(([key, label, hint]) => {
@@ -187,8 +199,13 @@
             e.target.nextElementSibling.src = imgOf(role, e.target.value);
             $('#btn-save').disabled = false;
         }));
-        $('#cards').innerHTML = ['man', 'woman'].map(role => MOVES[role].map(m =>
-            `<div class="card"><img src="${imgOf(role, m.id)}" alt=""><b>${role === 'man' ? 'Lui' : 'Lei'}</b>${m.name}</div>`).join('')).join('');
+        // V33: titolo con l'aspetto mostrato e, su ogni carta, un badge che dice quale disegno si vede davvero
+        $('#lib-look').innerHTML = `Aspetto mostrato: lui <b>${LOOK_NAME[look.man]}</b>, lei <b>${LOOK_NAME[look.woman]}</b>` +
+            (look.man === '2' || look.woman === '2' ? ' — ogni carta porta il badge <span class="badge new" style="position:static">NUOVO</span> se l\'immagine è quella del secondo disegno' : '');
+        $('#cards').innerHTML = ['man', 'woman'].map(role => MOVES[role].map(m => {
+            const isNew = look[role] === '2' && PIZZICA_LOOK.has2(m);
+            return `<div class="card"><img src="${imgOf(role, m.id)}" alt=""><span class="badge ${isNew ? 'new' : 'old'}">${isNew ? 'NUOVO' : 'attuale'}</span><b>${role === 'man' ? 'Lui' : 'Lei'}</b>${m.name}</div>`;
+        }).join('')).join('');
     }
     function say(t) { $('#msg').textContent = t; }
     const NAMES = {}; ['man', 'woman'].forEach(r => MOVES[r].forEach(m => { NAMES[m.id] = m.name.split(' ')[0]; }));

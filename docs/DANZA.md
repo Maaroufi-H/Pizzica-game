@@ -484,7 +484,7 @@ riquadro, stesse pose e durate; file `<id>d@<tempo>.webp`):
 `?look=12` lei nuova), poi la matrice salvata (`dance-config.json`: `man.LOOK = 'm1'|'m2'`, `woman.LOOK = 'w1'|'w2'`),
 poi il valore di base '1'. La chiave `LOOK` passa la validazione esistente di `deploy/server.mjs` (chiave maiuscola,
 valore `[mw]` + cifra) e finisce anche nello storico: il server non è stato modificato. I passi (matrice) non
-dipendono dall'aspetto. I passi a–e (CMU, non a tempo) e gli sprite fissi non hanno un aspetto 2.
+dipendono dall'aspetto. I passi a–e (CMU, non a tempo) non avevano un aspetto 2 fino alla V33 (§14).
 
 
 ## 13. V28 — che cosa conta nel calcolo, mini-animazioni dell'introduzione
@@ -507,3 +507,35 @@ Nessuno sprite nuovo, nessun passo nuovo: la danza è la stessa della V26/V27.
   I quarti di giro restano contati: sono spostamenti sul cerchio, e senza di loro due carreaux potrebbero differire
   solo per un quarto orario/antiorario. Lo «scarto» non ha uno stato proprio nella macchina: è stato spiegato
   come il ritorno `F` visto con la coppia (i due danzatori si allontanano).
+
+
+## 14. V33 — l'aspetto «Nuovo» vale per tutti i passi, e l'amministrazione lo dice
+
+**Che cosa mancava.** La V26 aveva disegnato l'aspetto 2 solo per gli sprite a tempo (`…c@tempo` → `…d@tempo`).
+I passi a–e (motion capture CMU: whirl 55_01, salsa 61_02 e 60_01, charleston 93_05 / 93_04, pizzica 49_02 + 55_01)
+hanno un solo file ciascuno (`m9b m10c m11c m12c m13b`, `w4b w5c w6c w7c`) e nessuna versione 2: con «Nuovo» scelto
+restavano col disegno di sempre. Sono i primi nove riquadri della libreria dell'amministrazione, e nel gioco il
+personaggio cambiava disegno appena la matrice (o il whirl della V9–V22) passava da un passo a tempo a uno di questi.
+
+**Gli sprite nuovi** (`tools/v33_aspetto2_cmu.py`): stessi clip, stesse boucle (`load_loop`, `--maxyaw 50` per le due
+salse e il charleston, composizione `compose` per la pizzica e), stesso numero di immagini (40 / 80 / 64 / 40 / 40) e
+stessa inquadratura (corpo 156 px su tela 160, piedi in basso; per lei margine laterale del 28 % per il foulard, come
+in `build_man_sprite.py`). Cambia solo il disegno: `render_man3` e `render_woman2` della V26, con l'ordine di disegno
+delle gambe lisciato (`add_order`), i lembi della fascia (`add_sash`) e il foulard (`simulate_scarf`) simulati come
+prima. File `m9e m10e m11e m12e m13e`, `w4e w5e w6e w7e` (suffisso «e»: nomi nuovi per la cache di 24 h; i file «b» /
+«c» dell'aspetto 1 non sono toccati). Tavole di confronto (`--prima`): sopra l'aspetto 1, sotto l'aspetto 2, le
+stesse immagini.
+
+**Un solo posto per la corrispondenza.** `looks.js` espone `PIZZICA_LOOK.file(m, look, tag)` (nome del file per la voce
+`m` di `MOVES`, l'aspetto '1' | '2' e il tempo) e `PIZZICA_LOOK.has2(m)`. Regole: sprite a tempo `…c` → `…d`; sprite
+fisso secondo la tabella `FIXED` (`m9b.webp` → `m9e.webp` …); senza versione 2 si resta sull'immagine dell'aspetto 1.
+`game.js` (`moveFile`) e `admin.html` (`imgOf`) chiamano la stessa funzione: prima avevano due espressioni regolari
+separate, e quella dell'amministrazione ignorava per costruzione i passi a–e.
+
+**L'amministrazione mostra l'aspetto scelto.** Dopo APPLICA la pagina si ricarica, rilegge `dance-config.json`
+(`LOOK`) e ridisegna libreria e anteprime: questo funzionava già per i passi a tempo. Quello che l'owner vedeva come
+«sempre i vecchi disegni» erano i passi a–e, in testa alla libreria, che non avevano un secondo disegno. Ora la
+libreria porta il titolo «Aspetto mostrato: lui …, lei …» e ogni carta un badge **NUOVO** (immagine del secondo
+disegno) o «attuale». APPLICA (V32: solo la chiave LOOK, passi invariati) e l'assenza di token (V31) non cambiano.
+Da ricordare sul server: la cartella `versions/admin` è un collegamento alla versione pubblicata e va aggiornata a
+ogni deploy, altrimenti si usa un'amministrazione vecchia.

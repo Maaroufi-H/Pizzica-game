@@ -7,6 +7,7 @@
 * `v24_danza.py` — V24: rifà gli sprite «a tempo» di lui e di lei dalle stesse catture video, più vivi: spostamento laterale vero, ossa di lunghezza costante, gesti più ampi, saltello che stacca da terra, appoggio sul battito, ombra, gonna e capelli simulati, stessa taglia per tutti i passi (`python tools/v24_danza.py <pose> <uscita> [--solo m18,w12] [--bpms 96] [--senza-medley]`).
 * `v25_passi.py` — V25: i dieci passi del tutorial come passi NUOVI (m…v), da `pose_basic.npz`, con il motore, la scala e il riquadro della V24 (`python tools/v25_passi.py <pose> <uscita> [--solo m21,w15] [--bpms 96] [--prova 43.5:41:2]`; `--prova` rende una finestra «inizio:immagini:ripetizioni» per giudicarla prima di sceglierla).
 * `v26_aspetto2.py` — V26: secondo disegno dei due ballerini (sprite `…d@…`) per tutti i passi a tempo, con gli stessi motori V24/V25; corregge lo scambio dei toni dei pantaloni (`python tools/v26_aspetto2.py <pose> <uscita> [--solo m21,w15] [--bpms 96] [--solo-v24|--solo-v25] [--senza-medley]`).
+* `v33_aspetto2_cmu.py` — V33: secondo disegno anche per i passi a–e (CMU, non a tempo): sprite `m9e…m13e`, `w4e…w7e`, stesse boucle e stesso numero di immagini degli sprite dell'aspetto 1, con tavole di confronto (`python tools/v33_aspetto2_cmu.py <bvh> <uscita> [--solo m9,w4] [--prima <sprite aspetto 1>]`).
 * `bpm.py` — tempo (bpm) e primo battito di un file audio.
 * `build_man_sprite.py` — normalizzazione delle immagini (corpo 156 px su tela 160) usata dagli sprite V16–V20.
 
