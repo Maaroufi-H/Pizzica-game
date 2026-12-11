@@ -594,3 +594,7 @@ motori, catture, boucle, scala e riquadro di V34; le nere non cambiano.
 **Prototipo.** Solo `m14dw2@96.webp`, `m21dw2@96.webp`, `m9ew2.webp` nel deposito; sezione in cima all'admin. Dopo il
 sì dell'owner: rendere i 73 sprite (`python tools/v35_scarpe_bianche2.py <pose> <bvh> <uscita>`) e far puntare
 `tempoBaseWhite` / `FIXED_WHITE` di `looks.js` su `…dw2` / `…ew2`.
+
+**V36 — validato.** L'owner ha detto sì: i 73 sprite sono resi (`m14dw2…m30dw2@{96,99,129,144}`, `m9ew2…m13ew2`,
+stesso numero di immagini delle nere) e `looks.js` fa puntare «Bianche» su `…dw2` / `…ew2`. La sezione d'anteprima
+è tolta dall'admin.

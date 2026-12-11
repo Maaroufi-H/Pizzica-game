@@ -43,25 +43,10 @@
         #history table { margin-top: 8px; }
         #history button { padding: 5px 12px; font-size: .8rem; margin-right: 6px; }
         #history .cur { color: #00ffcc; font-size: .75rem; }
-        /* V35: anteprima scarpe bianche (da validare) */
-        #shoe-preview { border: 3px solid #ffd700; border-radius: 10px; padding: 12px; margin: 10px 0 18px; background: #2a2430; }
-        #shoe-preview h2 { margin: 0 0 4px; color: #ffd700; }
-        #shoe-preview .row { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; align-items: flex-end; }
-        #shoe-preview .row > b { width: 100%; color: #fff; }
-        #shoe-preview figure { margin: 0; text-align: center; color: #ddd; font-size: .8rem; }
-        #shoe-preview .feet { width: 240px; height: 140px; overflow: hidden; position: relative; background: #d6c8b0; border-radius: 6px; }
-        #shoe-preview .feet img { position: absolute; width: 640px; height: 640px; left: -200px; bottom: 0; image-rendering: auto; }
-        #shoe-preview .whole { width: 320px; height: 320px; background: #d6c8b0; border-radius: 6px; }
-        #shoe-preview .new { outline: 3px solid #00ffcc; }
     </style>
 </head>
 <body>
     <h1>Pizzica Master — matrice dei movimenti</h1>
-    <section id="shoe-preview">
-        <h2>Anteprima scarpe bianche (da validare)</h2>
-        <div class="sub">Prototipo V35 su tre passi: le scarpe bianche di lui ridisegnate (forma di scarpa, tacco, suola, orlo del pantalone sopra). «Bianche» nel gioco usa ancora le V34.</div>
-        <div id="shoe-rows"></div>
-    </section>
     <div class="sub">Assegna a ogni <b>stato della macchina</b> il movimento di danza di lui e di lei. Le animazioni vengono da vera motion capture (CMU) e, per i passi f–l, da <b>video reali di pizzica</b> analizzati immagine per immagine; i passi «a tempo» seguono il battito della musica del livello.</div>
 
     <div class="help">
@@ -114,7 +99,7 @@
         <div class="cards" id="cards"></div>
     </div>
 
-    <script src="looks.js?v=3500"></script>
+    <script src="looks.js?v=3600"></script>
     <script>
     // ------ les memes listes que game.js (source de verite: dance-config.json + defauts ici)
     const MOVES = {
@@ -331,26 +316,5 @@
     load();
     if ($('#token').value) loadPlayers();
     </script>
-<script>
-/* V35: anteprima scarpe bianche: piedi x4 e ballerino intero x2, lei / lui nere / bianche V34 / bianche nuove */
-(function () {
-    var V = '?v=3500';
-    var rows = [
-        ['Passo m14 (96 bpm)', 'w15d@96.webp', 'm14d@96.webp', 'm14dw@96.webp', 'm14dw2@96.webp'],
-        ['Passo m21 (96 bpm)', 'w15d@96.webp', 'm21d@96.webp', 'm21dw@96.webp', 'm21dw2@96.webp'],
-        ['Passo a (m9, motion capture)', 'w4e.webp', 'm9e.webp', 'm9ew.webp', 'm9ew2.webp']
-    ];
-    var names = ['lei (Nuovo)', 'lui scarpe nere', 'lui bianche V34', 'lui bianche NUOVE'];
-    var out = '';
-    rows.forEach(function (r) {
-        out += '<div class="row"><b>' + r[0] + ' — piedi ×4</b>';
-        for (var i = 1; i < 5; i++) out += '<figure><div class="feet' + (i === 4 ? ' new' : '') + '"><img src="' + r[i] + V + '" alt=""></div>' + names[i - 1] + '</figure>';
-        out += '</div><div class="row"><b>' + r[0] + ' — intero ×2</b>';
-        for (var j = 1; j < 5; j++) out += '<figure><img class="whole' + (j === 4 ? ' new' : '') + '" src="' + r[j] + V + '" alt="">' + '<br>' + names[j - 1] + '</figure>';
-        out += '</div>';
-    });
-    document.getElementById('shoe-rows').innerHTML = out;
-})();
-</script>
 </body>
 </html>

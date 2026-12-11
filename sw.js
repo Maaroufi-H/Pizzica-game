@@ -2,14 +2,14 @@
    Strategie: network-first pour les fichiers du jeu (toujours a jour),
    fallback cache si hors ligne. Les gros medias passent en cache-first. */
 
-const CACHE_NAME = 'pizzica-v41-1';
+const CACHE_NAME = 'pizzica-v42-1';
 
 const CORE_ASSETS = [
     './',
     'index.html',
-    'style.css?v=3500',
-    'looks.js?v=3500',
-    'game.js?v=3500',
+    'style.css?v=3600',
+    'looks.js?v=3600',
+    'game.js?v=3600',
     'manifest.webmanifest',
     // V24: i passi della matrice di base (e le loro varianti) al tempo del livello 1, piu' il whirl
     'm16c@96.webp', 'm22c@96.webp', 'm21c@96.webp', 'm24c@96.webp', 'm23c@96.webp',
