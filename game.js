@@ -12,6 +12,7 @@
 // CONFIGURATION
 // ============================================
 const CONFIG = {
+    SHOW_STARS: false,   // V40: niente stelle intorno ai ballerini
     // V6 PRO: Rayons ajustés pour suivre exactement les lignes du cercle guide
     RADIUS_FAR: 50,      // Cercle extérieur
     RADIUS_CLOSE: 25,    // Cercle intérieur
@@ -90,13 +91,13 @@ const LEVELS = {
 // V22: pagine del tutorial (la sola ballerina esegue in loop la sequenza della pagina)
 const TUTORIAL_PAGES = [
     { title: 'Il quarto di giro', sequence: ['HUB_FAR', 'QUARTER_CW', 'HUB_FAR', 'QUARTER_CCW', 'HUB_FAR'],
-      text: 'La ballerina parte da un <b>incrocio</b> (cerchio + linea). Prima fa la <b>piroetta</b> ✦, poi un <b>quarto di giro</b> sul cerchio in senso orario, girando su se stessa. <br><b>Lo stesso passo si può fare all\'indietro</b> (antiorario): lo vedi subito dopo la piroetta. Ogni quarto di giro è <b>un movimento che conta</b>; la piroetta no.' },
+      text: 'La ballerina parte da un <b>incrocio</b> (cerchio + linea). Prima fa la <b>piroetta</b>, poi un <b>quarto di giro</b> sul cerchio in senso orario, girando su se stessa. <br><b>Lo stesso passo si può fare all\'indietro</b> (antiorario): lo vedi subito dopo la piroetta. Ogni quarto di giro è <b>un movimento che conta</b>; la piroetta no.' },
     { title: 'Il mezzo giro', sequence: ['HUB_FAR', 'ROTATION_FORWARD', 'HUB_FAR', 'ROTATION_BACKWARD', 'HUB_FAR'],
-      text: 'Dopo la piroetta ✦ la ballerina percorre <b>mezzo cerchio</b> in senso orario (scia di stelle). <br>Anche il mezzo giro si può fare <b>all\'indietro</b> (antiorario): eccolo dopo la piroetta. Mezzo giro = <b>un movimento</b>, diverso dal quarto.' },
+      text: 'Dopo la piroetta la ballerina percorre <b>mezzo cerchio</b> in senso orario. <br>Anche il mezzo giro si può fare <b>all\'indietro</b> (antiorario): eccolo dopo la piroetta. Mezzo giro = <b>un movimento</b>, diverso dal quarto.' },
     { title: 'Le avanzate', sequence: ['HUB_FAR', 'TRANSLATE_FORWARD', 'CROSS_SPIN_ALTERNATE', 'TRANSLATE_BACKWARD', 'HUB_FAR', 'QUARTER_CW', 'HUB_FAR', 'TRANSLATE_FORWARD', 'CROSS_SPIN_ALTERNATE', 'TRANSLATE_BACKWARD', 'HUB_FAR', 'QUARTER_CCW', 'HUB_FAR'],   // V23: un quarto indietro riporta al punto di partenza (prima ogni giro della boucle partiva ruotato di 90°: la «verticale» del testo diventava orizzontale)
-      text: 'Dall\'incrocio sul cerchio la ballerina <b>avanza verso il centro</b> lungo la linea <b>verticale</b>; al centro (incrocio delle due linee) fa la piroetta ✦ e poi <b>torna indietro</b>: il ritorno è obbligatorio. <br>Dopo un quarto di giro la stessa avanzata avviene in <b>orizzontale</b>. Avanzata e ritorno sono <b>due movimenti</b>.' },
+      text: 'Dall\'incrocio sul cerchio la ballerina <b>avanza verso il centro</b> lungo la linea <b>verticale</b>; al centro (incrocio delle due linee) fa la piroetta e poi <b>torna indietro</b>: il ritorno è obbligatorio. <br>Dopo un quarto di giro la stessa avanzata avviene in <b>orizzontale</b>. Avanzata e ritorno sono <b>due movimenti</b>.' },
     { title: 'La piroetta magica', sequence: ['HUB_FAR', 'HUB_FAR', 'HUB_FAR'],
-      text: 'A <b>ogni incrocio</b> (fra due linee, o fra cerchio e linea) la ballerina fa <b>una</b> piroetta su se stessa ✦ prima del passo successivo. <br>Le <b>rotazioni su se stessi</b> (piroette, anche con le stelle) <b>non contano</b> nel calcolo, e nemmeno la <b>tipologia di danza</b> (i passi di gambe e braccia, i cambi di stile). Contano solo i movimenti che <b>spostano</b> i danzatori.' }
+      text: 'A <b>ogni incrocio</b> (fra due linee, o fra cerchio e linea) la ballerina fa <b>una</b> piroetta su se stessa prima del passo successivo. <br>Le <b>rotazioni su se stessi</b> (piroette) <b>non contano</b> nel calcolo, e nemmeno la <b>tipologia di danza</b> (i passi di gambe e braccia, i cambi di stile). Contano solo i movimenti che <b>spostano</b> i danzatori.' }
 ];
 
 // ============================================
@@ -118,7 +119,7 @@ const INTRO_PAGES = [
       anim: { seq: ['TRANSLATE_FORWARD', 'TRANSLATE_BACKWARD'] } },
     { icon: '⟷', html: '<strong>Scarto</strong>: dal centro i due danzatori <em>si allontanano</em> l\'uno dall\'altra, ognuno verso il suo lato del cerchio. <strong>Conta</strong> (è il ritorno).',
       anim: { seq: ['TRANSLATE_FORWARD', 'TRANSLATE_BACKWARD'], both: true } },
-    { icon: '!', warn: true, html: '<strong>NON contano</strong>: le <em>rotazioni su se stessi</em> ✦ (piroette, anche con le stelle) e i <em>cambi di danza o di stile</em>. Nessun punto in più, nessuno in meno.',
+    { icon: '!', warn: true, html: '<strong>NON contano</strong>: le <em>rotazioni su se stessi</em> (piroette) e i <em>cambi di danza o di stile</em>. Nessun punto in più, nessuno in meno.',
       anim: { seq: ['HUB_FAR'], styles: true } },
     // V39: la difficoltà cresce (fatti di LEVELS: durata sempre più lunga, 2 -> 3 -> 4 tessere, tre quarti di giro dai livelli a 4)
     { icon: '↗', html: 'Livello dopo livello la sfida <strong>cresce</strong>: la sequenza modello è sempre <em>più lunga</em> (più movimenti da ricordare), le coppie fra cui scegliere passano da <em>2 a 3 e poi a 4</em>, e negli ultimi livelli arrivano anche i <em>tre quarti di giro</em>.' },
@@ -259,7 +260,7 @@ const DANCE_DEFAULTS = {
 // laterale (g); sulla linea lui saltello puntato (k) poi fianchi e piede alzato (i), lei braccia al cielo
 // (f) poi saltello puntato (k). Il turno dipende SOLO dal numero di figure già eseguite dalla coppia:
 // due coppie che eseguono la stessa sequenza ballano gli stessi passi (modello, tessera giusta, confronto).
-// La piroetta ✦ tiene il passo della figura precedente; attesa e pivot non variano.
+// La piroetta tiene il passo della figura precedente; attesa e pivot non variano.
 const DANCE_VARIANTS = {
     man:   { m18: ['m18', 'm15'], m19: ['m19', 'm17'], m22: ['m22', 'm24'], m21: ['m21', 'm23'] },
     woman: { w12: ['w12', 'w9'],  w8:  ['w8', 'w13'],  w16: ['w16', 'w18'], w15: ['w15', 'w17'] }
@@ -412,7 +413,7 @@ function isCrossState(s) {
     return s === STATE.G;
 }
 
-// V28: REGOLA DI VALUTAZIONE — le ROTAZIONI SU SE STESSI (piroetta ✦ C, piroetta al centro D,
+// V28: REGOLA DI VALUTAZIONE — le ROTAZIONI SU SE STESSI (piroetta C, piroetta al centro D,
 // piroette alternate dell'incrocio G) e i cambi di danza/stile NON contano: non sono movimenti da
 // riconoscere, non distinguono due sequenze e non entrano nella numerazione dei movimenti.
 // Contano solo i movimenti con spostamento: quarti, mezzi e tre quarti di giro sul cerchio,
@@ -973,6 +974,7 @@ class Couple {
     // V8: emission continue de petites etoiles scintillantes pendant une
     // rotation de croisement; elles s'estompent d'elles-memes (starPop)
     startStars(wrapper, totalMs, perBurst = 3) {
+        if (!CONFIG.SHOW_STARS) return;     // V40: stelle tolte (owner, 16/12/2026)
         const spawn = () => {
             for (let i = 0; i < perBurst; i++) {
                 const s = document.createElement('span');
@@ -1001,6 +1003,7 @@ class Couple {
      * wrapper) pour rester en place et dessiner la trainee, puis s'estompent.
      */
     startTrail(totalMs) {
+        if (!CONFIG.SHOW_STARS) return;     // V40: scia di stelle tolta
         const tile = this.container;
         const spawn = () => {
             const tr = tile.getBoundingClientRect();
@@ -1703,7 +1706,7 @@ class PizzicaGame {
             const st = anim.seq[i % anim.seq.length]; i++;
             const d = couple.transitionTo(st);
             if (!anim.styles) { later(step, d + 250); return; }
-            // pagina «non contano»: dopo la piroetta ✦ la ballerina cambia passo sul posto, senza spostarsi
+            // pagina «non contano»: dopo la piroetta la ballerina cambia passo sul posto, senza spostarsi
             later(() => { couple.clearAnimationClasses(); couple.setAnimationClass('dancing'); couple.applyDance('E_V'); }, d + 100);
             later(() => couple.applyDance('REST'), d + 1300);
             later(() => couple.applyDance('IDLE'), d + 2500);
@@ -2956,11 +2959,11 @@ class PizzicaGame {
         const names = {
             [STATE.A]: 'Mezzo giro orario',
             [STATE.B]: 'Mezzo giro antiorario',
-            [STATE.C]: 'Piroetta ✦ (non conta)',
-            [STATE.D]: 'Piroetta al centro ✦ (non conta)',
+            [STATE.C]: 'Piroetta (non conta)',
+            [STATE.D]: 'Piroetta al centro (non conta)',
             [STATE.E]: 'Avanzata verso il centro',
             [STATE.F]: 'Ritorno indietro',
-            [STATE.G]: 'Piroette al centro ✦ (non contano)',
+            [STATE.G]: 'Piroette al centro (non contano)',
             [STATE.K]: 'Quarto di giro orario',
             [STATE.L]: 'Quarto di giro antiorario',
             [STATE.M]: 'Tre quarti di giro orario',
