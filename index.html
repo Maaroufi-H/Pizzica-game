@@ -7,7 +7,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#0a0a0a">
     <title>Pizzica Master</title>
-    <link rel="stylesheet" href="style.css?v=4000">
+    <link rel="stylesheet" href="style.css?v=4300">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-192.png">
@@ -71,6 +71,8 @@
         <div id="intro-box">
             <div id="intro-icon"></div>
             <p id="intro-text"></p>
+            <!-- V43: punteggio del giocatore, nella pagina che segue lo username -->
+            <div id="intro-score" style="display: none;"></div>
             <!-- V28: mini-animazione del movimento spiegato nella pagina -->
             <div id="intro-stage" class="tile demo-tile" style="display: none;"></div>
             <div id="intro-name" style="display: none;">
@@ -82,6 +84,8 @@
             <!-- V29: pagina precedente -->
             <button id="intro-back" style="visibility: hidden;">◀ INDIETRO</button>
         </div>
+        <!-- V43: dalle REGOLE aperte dal menu, ritorno al menu sempre visibile (in alto a destra) -->
+        <button id="intro-menu" style="display: none;">TORNA AL MENU</button>
     </div>
 
     <!-- ============================================
@@ -117,7 +121,6 @@
             <button id="btn-play" disabled>PLAY</button>
             <button id="btn-tutorial">TUTORIAL</button>
             <button id="btn-rules">REGOLE</button>
-            <button id="btn-look">BALLERINI: ATTUALI</button>
             <!-- V18: signature sous le menu initial -->
             <div id="credits">Designed by Hatem Maaroufi<small>(2026)</small></div>
         </main>
@@ -141,8 +144,17 @@
     <!-- ============================================
          ECRAN DE JEU (4 carreaux)
          ============================================ -->
-    <!-- V39: punteggio, in alto a sinistra durante il gioco (demo e scelta) -->
+    <!-- V39: punteggio, in alto a sinistra durante il gioco (demo e scelta); V43: anche nel menu, appena il giocatore e' riconosciuto -->
     <div id="score-display" aria-live="polite">Score : 0</div>
+    <!-- V43: pausa — pulsante in alto a sinistra durante il gioco, riquadro RIPRENDI / TORNA AL MENU -->
+    <button id="btn-pause" aria-label="Pausa" title="Pausa"></button>
+    <div id="pause-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+        <div id="pause-box">
+            <h2 id="pause-title">PAUSA</h2>
+            <button id="btn-resume">&#9654; RIPRENDI</button>
+            <button id="btn-quit">TORNA AL MENU</button>
+        </div>
+    </div>
 
     <div id="game-screen" style="display: none;">
         <header id="game-ui-small">
@@ -229,6 +241,8 @@
         <div id="interlude-box">
             <div id="interlude-dancers" aria-hidden="true"></div>
             <div id="interlude-level"></div>
+            <!-- V43: il proverbio del livello appena superato (PROVERBI in game.js) -->
+            <p id="interlude-proverb"></p>
             <p id="interlude-text"></p>
             <div id="interlude-progress"><div id="interlude-bar"></div></div>
             <div id="interlude-hint">tocca per continuare</div>
@@ -239,7 +253,7 @@
     <div id="fireworks-container"></div>
 
 
-    <script src="looks.js?v=4000"></script>
-    <script src="game.js?v=4000"></script>
+    <script src="looks.js?v=4300"></script>
+    <script src="game.js?v=4300"></script>
 </body>
 </html>
