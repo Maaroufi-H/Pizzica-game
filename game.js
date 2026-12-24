@@ -232,6 +232,12 @@ const PROVERBI = [
 const SCORE_PER_LEVEL = 1, SCORE_PER_ERROR = 0.25, SCORE_MAX_PENALTY = 0.5;
 function levelPoints(errors) { return SCORE_PER_LEVEL - Math.min(SCORE_MAX_PENALTY, SCORE_PER_ERROR * errors); }
 function fmtScore(v) { return (Math.round(v * 100) / 100).toString().replace('.', ','); }
+// V44: volume della musica del livello — pieno durante il modello, di sottofondo durante la scelta (-30 %),
+// ancora piu' basso (ma mai fermo) quando arriva il risultato (-50 %)
+const MUSIC_VOL = { full: 1, choice: 0.7, result: 0.5 };
+// V44: una parola di festa per ogni livello superato; il nome del giocatore la segue, in evidenza
+const COMPLIMENTI = ['CONGRATULAZIONI', 'COMPLIMENTI', 'CHE BRAVURA', 'GRANDE', 'FANTASTICO', 'EVVIVA', 'CHE SPETTACOLO', 'APPLAUSI',
+    'AUGURI', 'CHE TALENTO', 'STRAORDINARIO', 'CHE MERAVIGLIA', 'TANTI COMPLIMENTI', 'CHE CLASSE', 'CONGRATULAZIONI'];
 
 // V10: nombre de carreaux du niveau courant
 function tilesForLevel(level) {
@@ -1341,16 +1347,43 @@ class PizzicaGame {
         });
         this.playerInput.addEventListener('input', () => { document.getElementById('intro-ok').disabled = this.playerName.length < 2; });
         document.getElementById('btn-rules').addEventListener('click', () => this.showIntro(true));
-        // V43: dalle REGOLE aperte dal menu si torna al menu in ogni momento
-        document.getElementById('intro-menu').addEventListener('click', (e) => { e.stopPropagation(); this.closeIntro(); });
+        // V43: dalle REGOLE aperte dal menu si torna al menu in ogni momento — V44: «SALTA TUTORIAL», anche
+        // alla prima apertura (vedi skipIntro)
+        this.introRulesOnly = false;
+        document.getElementById('intro-menu').addEventListener('click', (e) => { e.stopPropagation(); this.skipIntro(); });
         // V43: PAUSA (pulsante in alto a sinistra durante il gioco)
         this.paused = false; this.pausedAudio = [];
         this.pauseOverlay = document.getElementById('pause-overlay');
         document.getElementById('btn-pause').addEventListener('click', () => this.pauseGame());
         document.getElementById('btn-resume').addEventListener('click', () => this.resumeGame());
         document.getElementById('btn-quit').addEventListener('click', () => this.quitToMenu());
+        // V44: classifica e nuova partita
+        this.boardOverlay = document.getElementById('board-overlay');
+        this.confirmOverlay = document.getElementById('confirm-overlay');
+        this.btnBoard = document.getElementById('btn-board');
+        this.btnNewGame = document.getElementById('btn-newgame');
+        this.btnResultBoard = document.getElementById('btn-result-board');
+        this.bestScore = 0; this.gamesDone = 0; this.boardUnlocked = false; this.lastSave = null; this.boardRun = null;
+        this.fireworks = null; this.fadeTimer = null;
+        this.booTried = false; this.booCtx = null; this.booBuffer = null; this.booSource = null;
+        this.btnBoard.addEventListener('click', () => this.openBoard());
+        this.btnResultBoard.addEventListener('click', () => this.openBoard());
+        this.btnNewGame.addEventListener('click', () => this.askNewGame());
+        document.getElementById('btn-board-close').addEventListener('click', () => this.closeBoard());
+        document.getElementById('btn-board-retry').addEventListener('click', () => this.loadBoard());
+        document.getElementById('btn-confirm-yes').addEventListener('click', () => this.confirmNewGame());
+        document.getElementById('btn-confirm-no').addEventListener('click', () => this.closeConfirm());
+        this.boardOverlay.addEventListener('click', (e) => { if (e.target === this.boardOverlay) this.closeBoard(); });
+        this.confirmOverlay.addEventListener('click', (e) => { if (e.target === this.confirmOverlay) this.closeConfirm(); });
         // a gioco fermo nessuna scorciatoia del gioco agisce (Invio e Spazio restano ai due pulsanti); Esc = riprendi
         window.addEventListener('keydown', (e) => {
+            // V44: lo stesso per la classifica e per la conferma della nuova partita (Esc = chiudi)
+            const modal = this.confirmOverlay.style.display !== 'none' ? 'confirm' : (this.boardOverlay.style.display !== 'none' ? 'board' : '');
+            if (modal) {
+                e.stopPropagation();
+                if (e.key === 'Escape') { e.preventDefault(); if (modal === 'confirm') this.closeConfirm(); else this.closeBoard(); }
+                return;
+            }
             if (!this.paused) return;
             e.stopPropagation();
             if (e.key === 'Escape') { e.preventDefault(); this.resumeGame(); }
@@ -1383,7 +1416,9 @@ class PizzicaGame {
         this.reviewing = false;
         if (this.btnReview) this.btnReview.addEventListener('click', () => this.openReview());
         if (this.btnReviewBack) this.btnReviewBack.addEventListener('click', () => this.closeReview());
-        this.btnRestart.addEventListener('click', () => this.restartGame());
+        // V44: «RICOMINCIA» dopo una vittoria chiede conferma (si lascia il livello raggiunto); dopo
+        // l'ultimo livello («GIOCA ANCORA») non c'e' niente da perdere
+        this.btnRestart.addEventListener('click', () => { if (this.result.className === 'complete') this.restartGame(); else this.askNewGame(); });
         this.btnRetryDemo.addEventListener('click', () => this.retryWithDemo());
         this.btnNextLevel.addEventListener('click', () => this.nextLevel());
         this.btnShowError.addEventListener('click', () => this.showErrorComparison());
@@ -1497,6 +1532,7 @@ class PizzicaGame {
 
     onVisibilityChange() {
         if (document.hidden) {
+            this.stopBoo();                     // V44
             document.querySelectorAll('audio').forEach(a => {
                 if (!a.paused) { a.pause(); if (!this.pausedByHide.includes(a)) this.pausedByHide.push(a); }
             });
@@ -1534,6 +1570,74 @@ class PizzicaGame {
             audio.pause();
             audio.currentTime = 0;
         });
+        this.resetMusicVolume();       // V44: la prossima musica riparte a volume pieno
+        this.stopBoo();
+    }
+
+    // V44: la musica non si ferma piu' di colpo: scende di volume, in mezzo secondo (scelta: 70 %,
+    // risultato: 50 %). Dove il volume di una pagina non si puo' cambiare (iPhone) continua com'era.
+    fadeMusic(target, ms = 500) {
+        const a = this.currentAudio; if (!a) return;
+        if (this.fadeTimer) { gClearInterval(this.fadeTimer); this.fadeTimer = null; }
+        const from = a.volume, steps = Math.max(1, Math.round(ms / 50));
+        let i = 0;
+        this.fadeTimer = gSetInterval(() => {
+            i++;
+            try { a.volume = Math.max(0, Math.min(1, from + (target - from) * (i / steps))); } catch (e) { /* volume fisso */ }
+            if (i >= steps) { gClearInterval(this.fadeTimer); this.fadeTimer = null; }
+        }, 50);
+    }
+
+    resetMusicVolume() {
+        if (this.fadeTimer) { gClearInterval(this.fadeTimer); this.fadeTimer = null; }
+        document.querySelectorAll('audio[id^="audio-level-"]').forEach(a => { try { a.volume = MUSIC_VOL.full; } catch (e) { /* volume fisso */ } });
+    }
+
+    // V44: il pubblico fischia la risposta sbagliata (registrazione libera, vedi docs/CREDITI.md).
+    // Deve partire nell'istante del tocco: un elemento <audio> rimasto fermo per piu' di qualche secondo
+    // riparte in ritardo (il browser lo mette a riposo), quindi il file e' decodificato una volta sola in
+    // memoria (Web Audio) al primo PLAY. Se il browser non lo permette resta l'elemento <audio>.
+    prepareBoo() {
+        if (this.booTried) return;
+        this.booTried = true;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC || !window.fetch) return;
+        let ctx;
+        try { ctx = new AC(); } catch (e) { return; }
+        fetch('buu-pubblico.mp3')
+            .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+            .then(data => new Promise((done, fail) => { const pr = ctx.decodeAudioData(data, done, fail); if (pr && pr.catch) pr.catch(fail); }))
+            .then(buf => { this.booCtx = ctx; this.booBuffer = buf; })
+            .catch(() => { try { ctx.close(); } catch (e) { /* niente */ } });
+    }
+
+    playBoo() {
+        this.stopBoo();
+        if (document.hidden) return;
+        const ctx = this.booCtx, buf = this.booBuffer;
+        if (ctx && buf) {
+            try {
+                if (ctx.state === 'suspended') ctx.resume();
+                const src = ctx.createBufferSource(), gain = ctx.createGain();
+                src.buffer = buf; gain.gain.value = 0.9;
+                src.connect(gain); gain.connect(ctx.destination);
+                src.onended = () => { if (this.booSource === src) this.booSource = null; };
+                src.start();
+                this.booSource = src;
+                return;
+            } catch (e) { this.booSource = null; }      // si ripiega sull'elemento <audio>
+        }
+        const a = document.getElementById('audio-boo'); if (!a) return;
+        try { a.currentTime = 0; a.volume = 0.9; } catch (e) { /* non ancora caricato */ }
+        this.safePlay(a);
+    }
+
+    // i fischi durano tre secondi: una pausa, un'uscita dalla pagina o un nuovo modello li tagliano
+    stopBoo() {
+        if (this.booSource) { const s = this.booSource; this.booSource = null; try { s.stop(); } catch (e) { /* gia' finito */ } }
+        const a = document.getElementById('audio-boo'); if (!a) return;
+        this.forgetHidden(a);
+        if (!a.paused) a.pause();
     }
 
     playLevelMusic() {
@@ -1590,6 +1694,7 @@ class PizzicaGame {
     // V43: il punteggio del giocatore si vede appena il nome e' confermato: nella pagina che segue lo
     // username e, in piccolo, in alto a sinistra nel menu (body.has-player), come poi durante il gioco.
     showPlayerScore() {
+        this.updateMenuExtras();                  // V44
         document.body.classList.toggle('has-player', !!this.playerLogged);
         this.updateScoreDisplay();
         const el = document.getElementById('intro-score');
@@ -1606,6 +1711,7 @@ class PizzicaGame {
     pauseGame() {
         if (this.paused || !document.body.classList.contains('in-game')) return;
         this.paused = true;
+        this.stopBoo();                         // V44
         this.pausedAudio = [];
         document.querySelectorAll('audio').forEach(a => { if (!a.paused) { a.pause(); this.pausedAudio.push(a); } });
         GameClock.pause();
@@ -1652,7 +1758,7 @@ class PizzicaGame {
         if (this.comparisonUserCouple) { this.comparisonUserCouple.stopAnimations(); this.comparisonUserCouple = null; }
         this.comparisonDemo.innerHTML = ''; this.comparisonUser.innerHTML = '';
         // fuochi d'artificio, messaggi, risultato
-        const fw = document.getElementById('fireworks-container'); fw.style.display = 'none'; fw.innerHTML = '';
+        this.stopFireworks(); this.stopBoo();
         this.goMessage.style.display = 'none'; this.eccoMessage.style.display = 'none';
         this.demoOverlay.style.display = 'none';
         this.result.style.display = 'none';
@@ -1682,6 +1788,29 @@ class PizzicaGame {
         this.intro.style.display = 'none';
         const box = document.getElementById('intro-box');
         box.classList.remove('out'); box.classList.remove('in');
+        // il campo dello username, se era «prestato» all'introduzione, torna nel menu
+        const pb = document.getElementById('player-box');
+        if (this.playerInput.parentNode !== pb) pb.insertBefore(this.playerInput, this.playerInfo);
+    }
+
+    // V44: «SALTA TUTORIAL» (in basso a destra del riquadro). Dalle REGOLE aperte dal menu: ritorno al menu.
+    // Alla prima apertura salta le pagine delle regole: chi ha gia' uno username arriva subito al menu (col
+    // suo livello e il suo punteggio), gli altri alla pagina dove lo si scrive, perche' serve per giocare.
+    skipIntro() {
+        if (this.introPage < 0) return;
+        const known = this.playerName.length >= 2;
+        const namePage = this.introPages.findIndex(p => p.name);
+        if (this.introRulesOnly || known || namePage < 0) {
+            this.closeIntro();
+            if (known && !this.playerLogged && !this.isAdminPlayer()) this.loginPlayer();
+            this.updateAdminUI();
+            return;
+        }
+        if (this.introBusy) { gSetTimeout(() => this.skipIntro(), 280); return; }     // cambio di pagina in corso
+        if (this.introPage >= namePage) return;
+        this.stopIntroAnim();
+        this.introPage = namePage;
+        this.renderIntro();
     }
 
     createPreviewCouple() {
@@ -1815,7 +1944,7 @@ class PizzicaGame {
     // ========================================
     showIntro(rulesOnly) {
         setLevelPace(0);                 // V43: le animazioni delle regole hanno sempre la sosta di base
-        document.getElementById('intro-menu').style.display = rulesOnly ? 'block' : 'none';   // V43
+        this.introRulesOnly = !!rulesOnly;      // V44
         this.introPages = INTRO_PAGES.filter(p => !rulesOnly || !p.account);
         this.introPage = 0; this.introBusy = false;
         const dots = document.getElementById('intro-dots');
@@ -1843,6 +1972,8 @@ class PizzicaGame {
         }
         document.querySelectorAll('#intro-dots span').forEach((d, i) => d.classList.toggle('on', i === this.introPage));
         document.getElementById('intro-back').style.visibility = this.introPage > 0 ? 'visible' : 'hidden';
+        // V44: «SALTA TUTORIAL» su tutte le pagine delle regole; nelle due pagine dello username non serve
+        document.getElementById('intro-menu').style.display = (this.introRulesOnly || !p.account) ? '' : 'none';
         this.startIntroAnim(p.anim);
         box.classList.remove('out'); box.classList.remove('in'); void box.offsetWidth; box.classList.add('in');
         this.introShownAt = gNow();
@@ -1929,6 +2060,7 @@ class PizzicaGame {
     async beginPlay() {
         if (this.btnPlay.disabled) return;
         this.btnPlay.disabled = true;
+        this.prepareBoo();                      // V44: dentro il gesto del giocatore (lo chiede il browser)
         if (!this.playerLogged) await this.loginPlayer();
         this.startDemo();
     }
@@ -1946,7 +2078,7 @@ class PizzicaGame {
 
     async doLogin(name) {
         try { localStorage.setItem('pizzica-player', name); } catch (e) { /* privato */ }
-        let saved = 1, info = '', online = false;
+        let saved = 1, info = '', online = false, server = null;
         try { saved = parseInt(localStorage.getItem('pizzica-level-' + name.toLowerCase()) || '1', 10) || 1; } catch (e) { saved = 1; }
         try {
             // timer del browser (non del gioco): il limite dei 5 s vale anche a gioco in pausa
@@ -1956,7 +2088,7 @@ class PizzicaGame {
             if (r.ok) {
                 const p = await r.json();
                 saved = Math.max(1, Math.min(CONFIG.MAX_LEVEL, parseInt(p.level, 10) || 1));
-                online = true;
+                online = true; server = p;
                 info = p.games > 0 || saved > 1
                     ? `Bentornato/a ${p.name}: riprendi dal livello ${saved} (record: livello ${p.best_level})`
                     : `Benvenuto/a ${p.name}! Si parte dal livello 1`;
@@ -1971,8 +2103,16 @@ class PizzicaGame {
         // V39: punteggio salvato accanto al livello (solo su questo dispositivo); si riparte da 0 al livello 1
         let sc = 0;
         try { sc = parseFloat(localStorage.getItem('pizzica-score-' + name.toLowerCase()) || '0') || 0; } catch (e) { sc = 0; }
+        // V44: il punteggio della partita in corso arriva dal server (segue il giocatore da un dispositivo
+        // all'altro); se il server non lo ha ancora (partita iniziata prima della classifica) vale quello
+        // di questo dispositivo, che gli viene mandato subito
+        const scoreAware = !!server && typeof server.score === 'number';
+        if (scoreAware && server.score > 0) sc = server.score;
         this.score = saved > 1 ? Math.max(0, Math.min(saved - 1, sc)) : 0;
         this.levelErrors = 0;
+        this.bestScore = 0; this.gamesDone = 0; this.boardUnlocked = this.readFinishedFlag(name);
+        if (server) this.rememberRecord(server);
+        if (scoreAware && !(server.score > 0) && this.score > 0) this.saveProgress(saved, false, true);
         this.playerInfo.textContent = `${info} · Score : ${fmtScore(this.score)}`;     // V43
         this.preloadLevelMusic(saved);          // V28: la musica del livello ripreso e' pronta al PLAY
         this.playerLogged = true;
@@ -1982,14 +2122,135 @@ class PizzicaGame {
     }
 
     // salva il livello da cui riprendere (dopo ogni livello superato)
-    saveProgress(level, completed = false) {
+    // V44: col livello parte anche il punteggio della partita in corso: il server tiene quello e il migliore
+    // di sempre (classifica). «quiet»: senza riscrivere la riga sotto lo username.
+    saveProgress(level, completed = false, quiet = false) {
         const name = this.playerName; if (!name) return;
+        const score = Math.round((this.score || 0) * 100) / 100;
         try { localStorage.setItem('pizzica-level-' + name.toLowerCase(), String(level)); } catch (e) { /* privato */ }
-        try { localStorage.setItem('pizzica-score-' + name.toLowerCase(), String(this.score || 0)); } catch (e) { /* privato */ }   // V39
-        fetch('/api/player/progress', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, level, completed }) })
+        try { localStorage.setItem('pizzica-score-' + name.toLowerCase(), String(score)); } catch (e) { /* privato */ }   // V39
+        this.lastSave = fetch('/api/player/progress', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, level, completed, score }) })
             .then(r => r.ok ? r.json() : null)
-            .then(p => { if (p) this.playerInfo.textContent = `${p.name}: livello ${p.level} salvato (record: livello ${p.best_level})`; })
+            .then(p => {
+                if (!p || this.playerName !== name) return;
+                this.rememberRecord(p);
+                if (!quiet) this.playerInfo.textContent = `${p.name}: livello ${p.level} salvato (record: livello ${p.best_level})`;
+            })
             .catch(() => {});
+    }
+
+    // ========================================
+    // V44: NUOVA PARTITA e CLASSIFICA
+    // ========================================
+    rememberRecord(p) {
+        this.bestScore = Number(p.best_score) || 0;
+        this.gamesDone = parseInt(p.games, 10) || 0;
+        if (this.gamesDone > 0) this.markGameFinished();
+        this.updateMenuExtras();
+    }
+
+    readFinishedFlag(name) {
+        try { return localStorage.getItem('pizzica-fine-' + name.toLowerCase()) === '1'; } catch (e) { return false; }
+    }
+
+    // chi ha finito tutti i livelli almeno una volta trova la CLASSIFICA nel menu, per sempre
+    markGameFinished() {
+        this.boardUnlocked = true;
+        if (this.playerName) { try { localStorage.setItem('pizzica-fine-' + this.playerName.toLowerCase(), '1'); } catch (e) { /* privato */ } }
+    }
+
+    // i due pulsanti in piu' del menu: CLASSIFICA (dopo aver finito il gioco) e NUOVA PARTITA (dal livello 2)
+    updateMenuExtras() {
+        if (!this.btnBoard) return;
+        const admin = this.isAdminPlayer();
+        const logged = !!this.playerLogged && !admin;
+        this.btnBoard.style.display = (admin || (logged && this.boardUnlocked)) ? 'inline-block' : 'none';
+        this.btnNewGame.style.display = (logged && (this.currentLevel > 1 || (this.score || 0) > 0)) ? 'inline-block' : 'none';
+    }
+
+    // NUOVA PARTITA: si riparte dal livello 1 con 0 punti, a qualunque livello si sia arrivati. Il miglior
+    // punteggio gia' fatto resta in classifica: si rigioca per batterlo.
+    askNewGame() {
+        if (this.isAdminPlayer() || !this.playerName) { this.restartGame(); return; }     // profilo di prova: niente da salvare
+        const won = this.result.style.display === 'block' && this.result.className === 'win';
+        const lvl = Math.min(CONFIG.MAX_LEVEL, this.currentLevel + (won ? 1 : 0));
+        document.getElementById('confirm-text').innerHTML =
+            `Adesso sei al <b>livello ${lvl}</b> con <b>${fmtScore(this.score || 0)} punti</b>.<br>` +
+            'Riparti dal <b>livello 1</b> con <b>0 punti</b>: il tuo miglior punteggio resta in classifica.';
+        this.confirmOverlay.style.display = 'flex';
+        document.getElementById('btn-confirm-no').focus();
+    }
+
+    closeConfirm() { this.confirmOverlay.style.display = 'none'; }
+
+    confirmNewGame() {
+        this.closeConfirm();
+        this.result.className = '';
+        this.restartGame();                        // livello 1, 0 punti, ritorno al menu
+        this.saveProgress(1, false, true);         // ...anche sul server e su questo dispositivo
+        this.playerInfo.textContent = `Nuova partita, ${this.playerName}: si riparte dal livello 1 · Score : 0`;
+        this.preloadLevelMusic(1);
+    }
+
+    openBoard() {
+        this.boardOverlay.style.display = 'flex';
+        this.loadBoard();
+        document.getElementById('btn-board-close').focus();
+    }
+
+    closeBoard() { this.boardOverlay.style.display = 'none'; this.boardRun = null; }
+
+    // nome e miglior punteggio di tutti i giocatori (GET /api/leaderboard), dal piu' alto; a pari
+    // punteggio, pari posto. La riga del giocatore e' in evidenza.
+    async loadBoard() {
+        const list = document.getElementById('board-list'), msg = document.getElementById('board-msg');
+        const me = document.getElementById('board-me'), retry = document.getElementById('btn-board-retry');
+        const run = {}; this.boardRun = run;
+        list.innerHTML = ''; me.textContent = ''; retry.style.display = 'none';
+        msg.textContent = 'Carico la classifica…'; msg.style.display = 'block';
+        let rows = null;
+        try {
+            // l'ultimo punteggio mandato deve essere arrivato (si aspetta al massimo 3 s); timer del browser,
+            // non del gioco: la classifica si apre anche a gioco fermo
+            if (this.lastSave) await Promise.race([this.lastSave, new Promise(r => window.setTimeout(r, 3000))]);
+            const ctl = new AbortController(); const tmo = window.setTimeout(() => ctl.abort(), 7000);
+            const r = await fetch('/api/leaderboard', { cache: 'no-store', signal: ctl.signal });
+            window.clearTimeout(tmo);
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            rows = await r.json();
+            if (!Array.isArray(rows)) rows = null;
+        } catch (e) { rows = null; }
+        if (this.boardRun !== run) return;             // chiusa o ricaricata nel frattempo
+        if (!rows) {
+            msg.textContent = 'Classifica non disponibile. Controlla la connessione e riprova.';
+            retry.style.display = 'inline-block';
+            return;
+        }
+        const mine = this.isAdminPlayer() ? '' : (this.playerName || '').toLowerCase();
+        let rank = 0, prev = null, myRank = 0, myScore = 0;
+        const frag = document.createDocumentFragment();
+        rows.forEach((p, i) => {
+            const score = Number(p.score) || 0;
+            if (prev === null || score < prev) rank = i + 1;
+            prev = score;
+            const isMe = !!mine && String(p.name).toLowerCase() === mine;
+            if (isMe) { myRank = rank; myScore = score; }
+            const li = document.createElement('li'); if (isMe) li.className = 'me';
+            const pos = document.createElement('span'); pos.className = 'board-pos';
+            pos.textContent = rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : rank + 'º';
+            const nm = document.createElement('span'); nm.className = 'board-name';
+            nm.textContent = String(p.name) + (p.games > 0 ? ' 🏆' : '');
+            const pt = document.createElement('span'); pt.className = 'board-score'; pt.textContent = fmtScore(score);
+            li.append(pos, nm, pt); frag.appendChild(li);
+        });
+        list.appendChild(frag);
+        if (rows.length) msg.style.display = 'none';
+        else msg.textContent = 'Nessun punteggio per ora: supera un livello e sarai in testa!';
+        if (myRank) me.textContent = `Sei al ${myRank}º posto su ${rows.length} ${rows.length === 1 ? 'giocatore' : 'giocatori'} · ${fmtScore(myScore)} punti`;
+        else if (mine && this.bestScore > 0) me.textContent = `Il tuo miglior punteggio: ${fmtScore(this.bestScore)} (oltre i primi ${rows.length})`;
+        else if (mine && rows.length) me.textContent = 'Supera un livello per entrare in classifica.';
+        const row = list.querySelector('li.me');
+        list.scrollTop = row ? Math.max(0, row.offsetTop - (list.clientHeight - row.offsetHeight) / 2) : 0;
     }
 
     startDemo() {
@@ -2582,67 +2843,138 @@ class PizzicaGame {
     // ========================================
     // V6 PRO: FEU D'ARTIFICE
     // ========================================
-    launchFireworks() {
-        const container = document.getElementById('fireworks-container');
-        container.style.display = 'block';
-        container.innerHTML = '';
-
-        const colors = ['#ff0055', '#00ffcc', '#ffd700', '#0088ff', '#aa00ff'];
-
-        // Lancer plusieurs feux d'artifice
-        for (let i = 0; i < 15; i++) {
-            gSetTimeout(() => {
-                this.createFirework(container, colors);
-            }, i * 200);
-        }
-
-        // Arreter apres 4 secondes
-        gSetTimeout(() => {
-            container.style.display = 'none';
-            container.innerHTML = '';
-        }, 4000);
+    // V44: FUOCHI D'ARTIFICIO dietro il riquadro della vittoria. Un solo <canvas>, sotto #result: razzi che
+    // salgono dal basso e scoppiano in scintille colorate finche' il riquadro resta aperto (12 s di lanci,
+    // 26 s dopo l'ultimo livello). Il tempo e' quello del gioco: con la pausa si fermano anche loro.
+    launchFireworks(big = false) {
+        this.stopFireworks();
+        const box = document.getElementById('fireworks-container');
+        const cv = document.createElement('canvas');
+        const ctx = cv.getContext && cv.getContext('2d');
+        if (!box || !ctx) return;
+        box.innerHTML = ''; box.appendChild(cv); box.style.display = 'block';
+        const calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        let W = 0, H = 0;
+        const fit = () => {
+            W = window.innerWidth; H = window.innerHeight;
+            cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        };
+        fit();
+        const COLORS = ['#ff3d6e', '#ffd700', '#00ffcc', '#4da3ff', '#c77dff', '#ff9a3d', '#7dff6b', '#ffffff'];
+        const pick = () => COLORS[(Math.random() * COLORS.length) | 0];
+        const now0 = gNow();
+        const fw = { raf: 0, rockets: [], sparks: [], last: now0, next: now0, launched: 0,
+            left: calm ? 4 : Infinity, until: now0 + (big ? 26000 : 12000) };
+        this.fireworks = fw;
+        // dove scoppiano: nel cielo libero intorno al riquadro (sopra soprattutto, poi ai lati e sotto), a
+        // cavallo del suo bordo: meta' dello scoppio spunta da dietro, niente resta nascosto del tutto
+        const spot = () => {
+            const r = this.result.getBoundingClientRect();
+            const zones = [];
+            const add = (x1, y1, x2, y2, weight) => { const w = x2 - x1, h = y2 - y1; if (w > 24 && h > 24) zones.push({ x1, y1, x2, y2, a: w * h * weight }); };
+            if (r.width > 0 && r.height > 0) {
+                add(W * 0.06, H * 0.04, W * 0.94, r.top + 24, 2.5);
+                add(W * 0.04, H * 0.06, r.left + 24, H * 0.8, 1);
+                add(r.right - 24, H * 0.06, W * 0.96, H * 0.8, 1);
+                add(W * 0.06, r.bottom - 12, W * 0.94, H * 0.93, 1);
+            }
+            if (!zones.length) return { x: W * (0.1 + Math.random() * 0.8), y: H * (0.1 + Math.random() * 0.34) };
+            let k = Math.random() * zones.reduce((s, z) => s + z.a, 0);
+            const z = zones.find(q => (k -= q.a) <= 0) || zones[0];
+            return { x: z.x1 + Math.random() * (z.x2 - z.x1), y: z.y1 + Math.random() * (z.y2 - z.y1) };
+        };
+        const launch = (now) => {
+            const scale = Math.max(0.8, Math.min(1.6, Math.min(W, H) / 520));
+            const at = spot();
+            fw.rockets.push({ x0: at.x - (Math.random() - 0.5) * 50, x: at.x, y: H + 8, tx: at.x, top: at.y, t0: now, time: 520 + Math.random() * 300,
+                color: pick(), scale });
+            fw.launched++; fw.left--;
+        };
+        const burst = (r) => {
+            const n = Math.min(W, H) < 520 ? 54 : 80;
+            const second = Math.random() < 0.45 ? pick() : r.color;
+            const ring = Math.random() < 0.3;
+            fw.sparks.push({ flash: true, x: r.x, y: r.y, life: 0, max: 170, color: '#ffffff', size: 46 * r.scale });
+            for (let i = 0; i < n; i++) {
+                const a = (Math.PI * 2 * i) / n + Math.random() * 0.2;
+                const sp = (ring ? 250 + Math.random() * 30 : 80 + Math.random() * 240) * r.scale;
+                fw.sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: 950 + Math.random() * 750,
+                    color: i % 2 ? r.color : second, size: (2 + Math.random() * 1.9) * Math.min(1.3, r.scale) });
+            }
+        };
+        const frame = () => {
+            if (this.fireworks !== fw) return;
+            fw.raf = requestAnimationFrame(frame);
+            if (GameClock.isPaused() || document.hidden) return;
+            if (window.innerWidth !== W || window.innerHeight !== H) fit();
+            const now = gNow();
+            const dt = Math.max(0, Math.min(50, now - fw.last)); fw.last = now;
+            if (now < fw.until && fw.left > 0 && now >= fw.next) {
+                launch(now);
+                // i primi tre partono quasi insieme, poi uno ogni mezzo secondo circa
+                fw.next = now + (fw.launched < 3 ? 140 : (big ? 300 : 430) + Math.random() * (big ? 380 : 520));
+            }
+            // scia: l'immagine di prima svanisce un poco a ogni quadro
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.fillStyle = 'rgba(0, 0, 0, ' + Math.min(1, 0.15 * dt / 16.7).toFixed(3) + ')';
+            ctx.fillRect(0, 0, W, H);
+            ctx.globalCompositeOperation = 'lighter';
+            for (let i = fw.rockets.length - 1; i >= 0; i--) {
+                const r = fw.rockets[i];
+                const k = Math.min(1, (now - r.t0) / r.time);
+                const e = 1 - (1 - k) * (1 - k);                    // rallenta verso la cima
+                r.x = r.x0 + (r.tx - r.x0) * k; r.y = H + 8 - (H + 8 - r.top) * e;
+                ctx.fillStyle = '#fff3c4';
+                ctx.globalAlpha = 0.3; ctx.beginPath(); ctx.arc(r.x, r.y, 6.5, 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(r.x, r.y, 2.6, 0, Math.PI * 2); ctx.fill();
+                if (k >= 1) { fw.rockets.splice(i, 1); burst(r); }
+            }
+            const s = dt / 1000, drag = Math.pow(0.12, s);           // le scintille frenano in fretta, poi cadono
+            for (let i = fw.sparks.length - 1; i >= 0; i--) {
+                const p = fw.sparks[i];
+                p.life += dt;
+                if (p.life >= p.max) { fw.sparks.splice(i, 1); continue; }
+                const a = 1 - p.life / p.max;
+                ctx.fillStyle = p.color;
+                if (p.flash) {                                      // lampo dello scoppio
+                    ctx.globalAlpha = 0.3 * a; ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1.4 - 0.4 * a), 0, Math.PI * 2); ctx.fill();
+                    continue;
+                }
+                p.vx *= drag; p.vy = p.vy * drag + 120 * s;
+                p.x += p.vx * s; p.y += p.vy * s;
+                const alpha = a < 0.3 ? a / 0.3 : 1, rad = p.size * (0.55 + 0.45 * a);
+                ctx.globalAlpha = 0.26 * alpha; ctx.beginPath(); ctx.arc(p.x, p.y, rad * 2.7, 0, Math.PI * 2); ctx.fill();   // alone
+                ctx.globalAlpha = alpha; ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.fill();                 // cuore
+            }
+            ctx.globalAlpha = 1;
+            if ((now >= fw.until || fw.left <= 0) && !fw.rockets.length && !fw.sparks.length) this.stopFireworks();
+        };
+        fw.raf = requestAnimationFrame(frame);
     }
 
-    createFirework(container, colors) {
-        const x = Math.random() * window.innerWidth;
-        const y = Math.random() * window.innerHeight * 0.6; // Partie superieure
-        const color = colors[Math.floor(Math.random() * colors.length)];
-
-        // Creer des particules
-        for (let i = 0; i < 30; i++) {
-            const particle = document.createElement('div');
-            particle.className = 'firework-particle';
-            particle.style.left = x + 'px';
-            particle.style.top = y + 'px';
-            particle.style.background = color;
-
-            const angle = (Math.PI * 2 * i) / 30;
-            const velocity = 50 + Math.random() * 100;
-            const tx = Math.cos(angle) * velocity;
-            const ty = Math.sin(angle) * velocity;
-
-            particle.style.setProperty('--tx', tx + 'px');
-            particle.style.setProperty('--ty', ty + 'px');
-
-            container.appendChild(particle);
-
-            gSetTimeout(() => particle.remove(), 1500);
-        }
+    stopFireworks() {
+        const fw = this.fireworks; this.fireworks = null;
+        if (fw && fw.raf) cancelAnimationFrame(fw.raf);
+        const box = document.getElementById('fireworks-container');
+        if (box) { box.style.display = 'none'; box.innerHTML = ''; }
     }
 
     // ========================================
     // FIN DE JEU
     // ========================================
     finishGame() {
-        // V6 PRO: Afficher "GO!" brievement (0.5 seconde)
+        // V44: «SCEGLI 😉» al posto di «GO!», per poco meno di un secondo (non blocca i tocchi)
         this.goMessage.style.display = 'block';
         gSetTimeout(() => {
             this.goMessage.style.display = 'none';
-        }, 500);
+        }, 900);
 
         this.isGameActive = true;
 
-        // Ne pas couper la musique - elle continue jusqu'a la selection
+        // V44: durante la scelta la musica resta, ma di sottofondo (-30 %)
+        this.fadeMusic(MUSIC_VOL.choice);
         this.deactivateSpotlights();
 
         if (this.gameStatus) {
@@ -2713,8 +3045,8 @@ class PizzicaGame {
         this.isGameActive = false;
         this.isPlaying = false;
 
-        // Arreter la musique seulement apres la selection
-        this.pauseMusic();
+        // V44: alla risposta la musica non si ferma piu' di colpo: scende al 50 % e continua
+        this.fadeMusic(MUSIC_VOL.result);
 
         // V6 PRO: Arreter les animations des danseurs
         this.couples.forEach(c => c.stopAnimations());
@@ -2724,14 +3056,20 @@ class PizzicaGame {
         const tile = document.getElementById(`tile-${tileId}`);
         const resultContent = document.getElementById('result-content');
         // nome del giocatore nei messaggi (testo protetto: finisce dentro innerHTML)
-        const who = this.playerName ? ', ' + this.playerName.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';') : '';
+        // V44: titolo del risultato — la parola (nel colore del risultato), poi a capo il nome del giocatore
+        // con un colore e un carattere suoi (classe player-name): si stacca dalle parole intorno
+        const safeName = (this.playerName || '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+        const title = (word, emoji) => safeName
+            ? `${word},<span class="who-line"><span class="player-name">${safeName}!</span>${emoji ? ' ' + emoji : ''}</span>`
+            : `${word}!${emoji ? ' ' + emoji : ''}`;
+        this.btnResultBoard.style.display = 'none';
 
         if (tileId === this.correctTileId) {
             // VICTOIRE - V6 PRO: Feu d'artifice + messages italiens
             tile.classList.add('selected-correct');
 
-            // Lancer les feux d'artifice
-            this.launchFireworks();
+            // V44: fuochi d'artificio dietro il riquadro (piu' fitti dopo l'ultimo livello)
+            this.launchFireworks(this.currentLevel >= CONFIG.MAX_LEVEL);
 
             // V39: punteggio — 1 punto per livello superato, -0,25 per errore in questo livello, al massimo -0,5
             const gained = this.adminSkipping ? 0 : levelPoints(this.levelErrors || 0);
@@ -2744,22 +3082,25 @@ class PizzicaGame {
             this.saveProgress(this.currentLevel >= CONFIG.MAX_LEVEL ? 1 : this.currentLevel + 1, this.currentLevel >= CONFIG.MAX_LEVEL);
             if (this.currentLevel >= CONFIG.MAX_LEVEL) {
                 this.result.className = 'complete';
+                this.markGameFinished();        // V44: d'ora in poi la classifica si apre anche dal menu
                 resultContent.innerHTML = `
-                    <h2 style="color: #ffd700;">HAI VINTO${who}!! 🎉</h2>
-                    <p>Fantastico! Hai completato tutti i ${CONFIG.MAX_LEVEL} livelli!</p>
+                    <h2 style="color: #ffd700;">${title('CONGRATULAZIONI', '🎉')}</h2>
+                    <p><strong>Hai vinto!</strong> Hai completato tutti i ${CONFIG.MAX_LEVEL} livelli!</p>
                     ${gainedTxt}
                     <p class="level-info">Sei un vero campione della Pizzica! 🏆</p>
+                    <p class="board-invite">Guarda la classifica: il tuo punteggio accanto a quello di tutti gli altri giocatori.</p>
                 `;
                 this.btnNextLevel.style.display = 'none';
                 this.btnRetryDemo.style.display = 'none';
                 this.btnShowError.style.display = 'none';
+                this.btnResultBoard.style.display = 'inline-block';
                 this.btnRestart.style.display = 'inline-block';
                 this.btnRestart.textContent = 'GIOCA ANCORA';
             } else {
                 this.result.className = 'win';
                 resultContent.innerHTML = `
-                    <h2 style="color: #00ff00;">HAI VINTO${who}!! 🎊</h2>
-                    <p>Bravissimo/a! Livello ${this.currentLevel} completato!</p>
+                    <h2 style="color: #00ff00;">${title(COMPLIMENTI[(this.currentLevel - 1) % COMPLIMENTI.length], '🎊')}</h2>
+                    <p><strong>Hai vinto!</strong> Livello ${this.currentLevel} completato, bravissimo/a!</p>
                     ${gainedTxt}
                     <p class="level-info">Prossimo: Livello ${this.currentLevel + 1} - ${LEVELS[this.currentLevel + 1].name}</p>
                     <p style="color: var(--neon-cyan); font-size: 0.9rem;">${LEVELS[this.currentLevel + 1].music}</p>
@@ -2782,9 +3123,10 @@ class PizzicaGame {
             // V6 PRO: Stocker la selection de l'utilisateur pour l'analyse d'erreur
             this.userSelectedTileId = tileId;
 
+            this.playBoo();                 // V44: il pubblico fischia
             this.result.className = 'lose';
             resultContent.innerHTML = `
-                <h2 style="color: #ff0000;">SBAGLIATO${who}!</h2>
+                <h2 style="color: #ff0000;">${title('SBAGLIATO', '')}</h2>
                 <p>La coppia corretta era la n. ${this.correctTileId + 1}</p>
                 <p class="level-info">Rivedi il modello per riprovare!</p>
             `;
@@ -2802,6 +3144,7 @@ class PizzicaGame {
         const done = this.currentLevel;
         this.currentLevel++;
         this.result.style.display = 'none';
+        this.stopFireworks();
         this.btnNextLevel.style.display = 'none';
         this.btnRetryDemo.style.display = 'none';
 
@@ -2890,6 +3233,7 @@ class PizzicaGame {
         this.currentLevel = 1;
         this.score = 0; this.levelErrors = 0;     // V39: si riparte dal livello 1, quindi da 0 punti
         this.result.style.display = 'none';
+        this.stopFireworks();
         this.btnNextLevel.style.display = 'none';
         this.btnRetryDemo.style.display = 'none';
         this.stopAllAudio();
@@ -2904,6 +3248,7 @@ class PizzicaGame {
         this.resetGameState();
         this.isPlaying = false;
         this.playHomeMusic();
+        this.showPlayerScore();                   // V44: punteggio e pulsanti del menu (classifica, nuova partita)
         if (finished) { this.result.className = ''; this.showInterlude(CONFIG.MAX_LEVEL, () => {}); }
     }
 
@@ -3259,18 +3604,14 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
         // mezzo dell'introduzione o di una partita: in quel caso si aspetta il ritorno al menu.
         const hadController = !!navigator.serviceWorker.controller;
         let reloaded = false;
-        const busy = () => {
-            const g = window.game;
-            return !!g && (g.introPage >= 0 || g.isPlaying || g.tutorialOpen);
-        };
-        const reloadWhenIdle = () => {
-            if (reloaded) return;
-            if (busy()) { window.setTimeout(reloadWhenIdle, 2000); return; }
-            reloaded = true; location.reload();
-        };
+        // V44: si ricarica solo finche' il giocatore e' ancora sullo schermo START (non se ne accorge). Prima
+        // si aspettava il ritorno al menu: appena finita l'introduzione la pagina si ricaricava e rimandava
+        // allo schermo START (segnalato il 24/12/2026). Una volta entrati, niente ricarica: i file arrivano
+        // comunque dalla rete, e la versione nuova si vede alla prossima apertura.
+        const atStart = () => { const s = document.getElementById('start-screen'); return !!s && getComputedStyle(s).display !== 'none'; };
         navigator.serviceWorker.addEventListener('controllerchange', () => {
             if (!hadController || reloaded || !navigator.serviceWorker.controller) return;
-            reloadWhenIdle();
+            if (atStart()) { reloaded = true; location.reload(); }
         });
         navigator.serviceWorker.register('sw.js').then((reg) => {
             reg.update().catch(() => {});

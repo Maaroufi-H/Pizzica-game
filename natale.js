@@ -183,7 +183,7 @@
         intro: ['#intro-box', '#intro-menu'],
         interlude: ['#interlude-box'],
         home: ['#game-header h1', '#level-display', '#music-info', '#demo-preview', '#status-text', '#player-box', '#admin-panel',
-            '#btn-play', '#btn-tutorial', '#btn-rules', '#credits'],
+            '#btn-play', '#btn-tutorial', '#btn-rules', '#btn-board', '#btn-newgame', '#credits'],
         tutorial: ['#tutorial-title', '#tutorial-text', '#tutorial-stage', '#tutorial-nav', '#tut-close'],
         demo: ['#demo-overlay h2', '#demo-timer', '#demo-level-info', '#demo-stage', '#demo-progress', '#btn-replay', '#btn-review-back'],
         game: ['#game-ui-small h2', '#level-display-game', '#dance-floor', '#game-status', '#btn-review'],

@@ -2,16 +2,16 @@
    Strategie: network-first pour les fichiers du jeu (toujours a jour),
    fallback cache si hors ligne. Les gros medias passent en cache-first. */
 
-const CACHE_NAME = 'pizzica-v49-1';
+const CACHE_NAME = 'pizzica-v51-1';
 
 const CORE_ASSETS = [
     './',
     'index.html',
-    'style.css?v=4300',
-    'looks.js?v=4300',
-    'game.js?v=4300',
+    'style.css?v=4400',
+    'looks.js?v=4400',
+    'game.js?v=4400',
     // V42: Edizione di Natale (foglio, programma e disegni del tema)
-    'natale.css?v=4300', 'natale.js?v=4300',
+    'natale.css?v=4400', 'natale.js?v=4400',
     'natale/abete.svg', 'natale/abete-luci-a.svg', 'natale/abete-luci-b.svg', 'natale/babbo.svg', 'natale/babbo-sbircia.svg',
     'natale/pupazzo.svg', 'natale/ghirlanda.svg', 'natale/ghirlanda-a.svg', 'natale/ghirlanda-b.svg',
     'natale/pallina-rossa.svg', 'natale/pallina-oro.svg', 'natale/pallina-verde.svg', 'natale/stella-appesa.svg',

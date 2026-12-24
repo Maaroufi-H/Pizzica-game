@@ -233,6 +233,29 @@ html.natale #btn-resume { color: #fff; background: linear-gradient(180deg, #33a8
 html.natale #btn-quit { background: rgba(9, 36, 88, 0.86); color: var(--nat-ice); border-color: rgba(223, 245, 255, 0.8); box-shadow: none; }
 html.natale #intro-score { color: var(--nat-gold); }
 html.natale #interlude-proverb { color: var(--nat-gold); }
+/* V44: classifica, nuova partita e conferma nei colori del tema */
+html.natale #btn-board, html.natale #btn-newgame {
+    background: rgba(9, 36, 88, 0.86); color: var(--nat-gold); border-color: var(--nat-gold);
+    box-shadow: 0 5px 12px rgba(4, 16, 50, 0.35);
+}
+html.natale #btn-newgame { color: var(--nat-ice); border-color: rgba(223, 245, 255, 0.8); }
+html.natale #btn-result-board { background: linear-gradient(180deg, #ffd76a 0%, #e0a01e 100%); color: #3a2300; box-shadow: inset 0 0 0 2px #fff, 0 3px 0 #a56f0c, 0 7px 14px rgba(4, 16, 50, 0.4); }
+html.natale #board-overlay, html.natale #confirm-overlay { background: rgba(5, 18, 48, 0.88); }
+html.natale #board-box, html.natale #confirm-box {
+    border-color: var(--nat-gold); background: linear-gradient(180deg, rgba(14, 44, 104, 0.98), rgba(7, 24, 62, 0.98));
+    box-shadow: 0 12px 34px rgba(2, 10, 34, 0.6);
+}
+html.natale #board-title, html.natale #confirm-title { color: var(--nat-gold); }
+html.natale #board-sub, html.natale #board-msg, html.natale #confirm-text { color: #e6f1ff; }
+html.natale #board-legend { color: #a9c3e8; }
+html.natale #board-list li { background: rgba(223, 245, 255, 0.09); }
+html.natale #board-list li.me { background: rgba(255, 215, 106, 0.22); box-shadow: inset 0 0 0 2px var(--nat-gold); }
+html.natale .board-pos { color: var(--nat-gold); }
+html.natale .board-score { color: var(--nat-ice); }
+html.natale #btn-board-close, html.natale #btn-confirm-no { color: #fff; background: linear-gradient(180deg, #33a862 0%, #1f7d46 100%); box-shadow: inset 0 0 0 2px #fff, 0 3px 0 #125a31, 0 7px 14px rgba(4, 16, 50, 0.4); }
+html.natale #btn-confirm-yes { color: #fff; }
+html.natale #btn-board-retry { background: rgba(9, 36, 88, 0.86); color: var(--nat-ice); border-color: rgba(223, 245, 255, 0.8); box-shadow: none; }
+html.natale #result .board-invite { color: #fff; }
 html.natale #btn-review, html.natale #btn-review-back {
     background: #ffffff; color: var(--nat-ink); border-color: var(--nat-green-l);
     box-shadow: 0 3px 0 #125a31, 0 0 16px rgba(255, 255, 255, 0.55);

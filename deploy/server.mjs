@@ -58,6 +58,9 @@ async function getPool() {
         await pgPool.query(`create table if not exists pizzica_players (
             key text primary key, name text not null, level int not null default 1, best_level int not null default 1,
             games int not null default 0, created_at timestamptz not null default now(), updated_at timestamptz not null default now())`);
+        // V44: punteggio della partita in corso e record (classifica)
+        await pgPool.query('alter table pizzica_players add column if not exists score real not null default 0');
+        await pgPool.query('alter table pizzica_players add column if not exists best_score real not null default 0');
     } catch (err) { console.error('postgres non disponibile:', err.message); pgPool = null; }
     return pgPool;
 }
@@ -83,7 +86,18 @@ function savePlayers() {
     }).catch((e) => console.error('players.json:', e.message));
     return writeChain;
 }
-const pub = (p) => ({ name: p.name, level: p.level, best_level: p.best_level, games: p.games });
+// V44: PUNTEGGIO e CLASSIFICA. Il gioco manda il punteggio della partita in corso a ogni livello superato:
+// si conserva quello (per riprendere) e il migliore di sempre (per la classifica). Il valore e' dichiarato dal
+// gioco: lo si accetta solo fra 0 e il numero di livelli superati (un punto al massimo per livello).
+const MAX_SCORE = 15;              // un punto per livello: CONFIG.MAX_LEVEL di game.js
+const BOARD_MAX = 100;             // righe della classifica
+const ADMIN_KEY = 'hatem_admin';   // il profilo di prova non entra in classifica
+function cleanScore(v, level, completed) {
+    if (typeof v !== 'number' || !Number.isFinite(v)) return null;      // versione vecchia del gioco: non lo manda
+    const cap = completed ? MAX_SCORE : Math.min(MAX_SCORE, Math.max(0, level - 1));
+    return Math.round(Math.max(0, Math.min(cap, v)) * 100) / 100;
+}
+const pub = (p) => ({ name: p.name, level: p.level, best_level: p.best_level, games: p.games, score: p.score || 0, best_score: p.best_score || 0 });
 const fileStore = {
     async login(key, name) {
         const all = await loadPlayers(); const now = new Date().toISOString();
@@ -91,11 +105,20 @@ const fileStore = {
         else all[key].updated_at = now;
         await savePlayers(); return pub(all[key]);
     },
-    async progress(key, level, best, games) {
+    async progress(key, level, best, games, score) {
         const all = await loadPlayers(); const p = all[key];
         if (!p) return null;
         p.level = level; p.best_level = Math.max(p.best_level, best); p.games += games; p.updated_at = new Date().toISOString();
+        // V44: il record sale, il punteggio in corso segue la partita (finiti tutti i livelli riparte da 0)
+        if (score !== null) { p.best_score = Math.max(p.best_score || 0, score); p.score = games ? 0 : score; }
         await savePlayers(); return pub(p);
+    },
+    // V44: classifica — il miglior punteggio di ogni giocatore che ha superato almeno un livello
+    async board() {
+        const all = await loadPlayers();
+        return Object.entries(all).filter(([k, p]) => k !== ADMIN_KEY && (p.best_score || 0) > 0)
+            .sort(([, a], [, b]) => (b.best_score - a.best_score) || String(a.name).toLowerCase().localeCompare(String(b.name).toLowerCase()))
+            .slice(0, BOARD_MAX).map(([, p]) => ({ name: p.name, score: p.best_score, best_level: p.best_level, games: p.games }));
     },
     async list() {
         const all = await loadPlayers();
@@ -122,14 +145,17 @@ const server = createServer(async (req, res) => {
                         row = !pool ? await fileStore.login(key, name) : (await pool.query(
                             `insert into pizzica_players (key, name) values ($1, $2)
                              on conflict (key) do update set updated_at = now()
-                             returning name, level, best_level, games`, [key, name])).rows[0];
+                             returning name, level, best_level, games, score, best_score`, [key, name])).rows[0];
                     } else {
                         const level = Math.max(1, Math.min(99, parseInt(data.level, 10) || 1));
                         const completed = data.completed === true;
-                        row = !pool ? await fileStore.progress(key, level, completed ? 99 : Math.max(1, level - 1), completed ? 1 : 0) : (await pool.query(
+                        const score = cleanScore(data.score, level, completed);          // V44
+                        row = !pool ? await fileStore.progress(key, level, completed ? 99 : Math.max(1, level - 1), completed ? 1 : 0, score) : (await pool.query(
                             `update pizzica_players set level = $2, best_level = greatest(best_level, $3),
-                             games = games + $4, updated_at = now() where key = $1
-                             returning name, level, best_level, games`, [key, level, completed ? 99 : Math.max(1, level - 1), completed ? 1 : 0])).rows[0];
+                             games = games + $4, updated_at = now(),
+                             score = case when $5::real is null then score when $4 > 0 then 0 else $5::real end,
+                             best_score = greatest(best_score, coalesce($5::real, 0)) where key = $1
+                             returning name, level, best_level, games, score, best_score`, [key, level, completed ? 99 : Math.max(1, level - 1), completed ? 1 : 0, score])).rows[0];
                         if (!row) { res.writeHead(404, { 'Content-Type': 'text/plain' }).end('giocatore sconosciuto'); return; }
                     }
                     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(row));
@@ -189,7 +215,18 @@ const server = createServer(async (req, res) => {
             try {
                 const pool = await getPool();
                 const rows = !pool ? await fileStore.list()
-                    : (await pool.query('select name, level, best_level, games, created_at, updated_at from pizzica_players order by updated_at desc limit 500')).rows;
+                    : (await pool.query('select name, level, best_level, games, score, best_score, created_at, updated_at from pizzica_players order by updated_at desc limit 500')).rows;
+                res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(rows));
+            } catch (e) { res.writeHead(500, { 'Content-Type': 'text/plain' }).end('errore base dati'); }
+            return;
+        }
+        // V44: classifica (pubblica: nome e miglior punteggio di chi ha superato almeno un livello)
+        if (req.method === 'GET' && req.url.split('?')[0] === '/api/leaderboard') {
+            try {
+                const pool = await getPool();
+                const rows = !pool ? await fileStore.board()
+                    : (await pool.query(`select name, best_score as score, best_level, games from pizzica_players
+                        where best_score > 0 and key <> $1 order by best_score desc, lower(name) asc limit ${BOARD_MAX}`, [ADMIN_KEY])).rows;
                 res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(rows));
             } catch (e) { res.writeHead(500, { 'Content-Type': 'text/plain' }).end('errore base dati'); }
             return;

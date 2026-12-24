@@ -1125,7 +1125,7 @@ button:disabled {
     position: fixed;
     inset: 0;
     pointer-events: none;
-    z-index: 150;
+    z-index: 99;      /* V44: dietro il riquadro del risultato (100), sopra il gioco */
     display: none;
 }
 
@@ -1915,21 +1915,24 @@ body.has-player #score-display { display: block; }
 #btn-quit { border: 2px solid rgba(255, 255, 255, 0.75); color: #fff; background: rgba(255, 255, 255, 0.06); }
 #btn-resume:active, #btn-quit:active { transform: scale(0.97); }
 
-/* «TORNA AL MENU» del tutorial e delle regole: fisso in alto a destra, sempre visibile (la pagina non scorre) */
+/* V44: «SALTA TUTORIAL» in basso a destra — nel riquadro delle regole, accanto a INDIETRO, e sotto le frecce
+   del tutorial. Sempre nello schermo: queste pagine non scorrono. (Nella V43 era «TORNA AL MENU», fisso in alto.) */
+#intro-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; margin-top: 16px; }
+#intro-foot #intro-back { margin: 0; }
+#tut-foot { display: flex; justify-content: flex-end; width: 100%; max-width: 620px; }
 #tut-close, #intro-menu {
-    position: fixed; top: 8px; right: 8px; z-index: 950; margin: 0;
-    padding: 9px 14px; border-radius: 30px; border: 1px solid rgba(255, 255, 255, 0.8);
+    margin: 0; padding: 8px 14px; border-radius: 30px; border: 1px solid rgba(255, 255, 255, 0.8);
     background: linear-gradient(135deg, #ff0055, #cc0044); color: #fff;
-    font-family: inherit; font-size: 0.78rem; font-weight: bold; letter-spacing: 1px; cursor: pointer;
+    font-family: inherit; font-size: 0.76rem; font-weight: bold; letter-spacing: 1px; cursor: pointer; white-space: nowrap;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
 }
-#tutorial-screen { padding-top: 54px; }
-/* schermi stretti: pulsante piu' piccolo, per non toccare il tondo dell'icona delle regole */
 @media (max-width: 400px) {
-    #tut-close, #intro-menu { padding: 7px 10px; font-size: 0.7rem; letter-spacing: 0.5px; }
+    #tut-close, #intro-menu { padding: 7px 10px; font-size: 0.68rem; letter-spacing: 0.5px; }
+    #intro-foot #intro-back { padding: 7px 12px; font-size: 0.7rem; letter-spacing: 1px; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
-    #tutorial-screen { padding-top: 8px; }
+    #intro-foot { margin-top: 8px; }
+    #tut-foot { width: auto; max-width: none; }
     #tut-close, #intro-menu { padding: 7px 12px; font-size: 0.72rem; }
 }
 
@@ -1955,4 +1958,91 @@ body.has-player #score-display { display: block; }
 @media (max-height: 500px) and (orientation: landscape) {
     #interlude-proverb { font-size: 1.05rem; margin-bottom: 6px; }
     #interlude-proverb + #interlude-text { font-size: 0.86rem; line-height: 1.32; margin-bottom: 10px; }
+}
+
+/* ============================================
+   V44: «SCEGLI 😉», fuochi d'artificio dietro il risultato, nome del giocatore in evidenza,
+        nuova partita e classifica
+   ============================================ */
+/* la parola e' piu' lunga di «GO!»: la grandezza segue la larghezza dello schermo; non blocca i tocchi */
+#go-message { font-size: min(8rem, 16vw); white-space: nowrap; pointer-events: none; }
+#fireworks-container canvas { display: block; width: 100%; height: 100%; }
+
+/* riquadro del risultato: largo quanto serve al titolo (prima restava a meta' schermo e spezzava le parole) */
+#result { width: min(90vw, 440px); padding: 22px 20px; }
+#result h2 { font-size: clamp(1.2rem, 6vw, 1.8rem); line-height: 1.2; overflow-wrap: break-word; }
+/* il nome del giocatore: a capo sotto la parola, con un altro colore e un altro carattere */
+#result .who-line { display: block; margin-top: 2px; }
+#result .player-name {
+    font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-weight: bold;
+    font-size: 1.22em; letter-spacing: 0.5px; text-transform: none; color: #fff;
+    text-shadow: 0 0 14px rgba(255, 215, 0, 0.85), 0 2px 2px rgba(0, 0, 0, 0.7);
+}
+#result.win .player-name { color: var(--neon-gold, #ffd700); }
+#result.complete .player-name { text-shadow: 0 0 14px rgba(255, 61, 110, 0.9), 0 2px 2px rgba(0, 0, 0, 0.7); }
+/* telefono coricato: lo schermo e' basso, tutto piu' stretto e il nome sulla riga della parola */
+@media (max-height: 520px) and (orientation: landscape) {
+    #result { width: min(92vw, 660px); padding: 10px 18px; }
+    #result h2 { font-size: 1.2rem; margin-bottom: 4px; }
+    #result .who-line { display: inline; margin: 0 0 0 0.3em; }
+    #result p { font-size: 0.84rem; margin-bottom: 4px; }
+    #result .level-info { font-size: 0.88rem; }
+    #result button { padding: 8px 20px; font-size: 0.86rem; margin: 3px; }
+}
+#result p strong { color: #fff; }
+#result .board-invite { color: #fff; font-size: 0.92rem; }
+#btn-result-board { background: linear-gradient(135deg, #ffd700 0%, #ffb300 100%); color: #2a1600; }
+
+/* menu: CLASSIFICA e NUOVA PARTITA, piccoli come REGOLE, uno accanto all'altro */
+#menu-extra { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; }
+#btn-board, #btn-newgame {
+    margin: 6px 4px 0; padding: 7px 14px; border-radius: 30px; border: 1px solid rgba(255, 215, 0, 0.7);
+    background: rgba(255, 215, 0, 0.06); color: #ffd700; font-weight: bold; letter-spacing: 1px; font-size: 0.78rem; cursor: pointer;
+}
+#btn-newgame { border-color: rgba(255, 255, 255, 0.6); color: #fff; background: rgba(255, 255, 255, 0.05); }
+
+/* classifica e conferma: riquadri sopra tutto il resto, come la pausa */
+#board-overlay, #confirm-overlay {
+    position: fixed; inset: 0; z-index: 2100; display: none; align-items: center; justify-content: center;
+    padding: 16px; background: rgba(4, 4, 12, 0.86);
+}
+#board-box, #confirm-box {
+    width: min(420px, 100%); max-height: 100%; display: flex; flex-direction: column; align-items: stretch; text-align: center;
+    padding: 22px 18px 18px; border-radius: 22px; border: 2px solid var(--neon-gold, #ffd700);
+    background: linear-gradient(160deg, rgba(34, 14, 52, 0.98), rgba(10, 8, 24, 0.98));
+    box-shadow: 0 0 34px rgba(255, 215, 0, 0.28);
+}
+#confirm-box { width: min(340px, 100%); gap: 12px; padding: 24px 22px 22px; }
+#board-title, #confirm-title { color: var(--neon-gold, #ffd700); font-size: 1.35rem; letter-spacing: 3px; margin: 0 0 4px; }
+#board-sub { color: #cfc6dd; font-size: 0.85rem; margin: 0 0 8px; }
+#board-me { color: #fff; font-weight: bold; font-size: 0.92rem; min-height: 1.25em; margin: 0 0 10px; }
+#board-list {
+    list-style: none; margin: 0; padding: 0 2px; overflow-y: auto; flex: 1 1 auto; min-height: 0; max-height: 50vh;
+    position: relative; text-align: left; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+}
+#board-list li {
+    display: flex; align-items: center; gap: 10px; padding: 8px 12px; margin: 0 0 5px; border-radius: 12px;
+    background: rgba(255, 255, 255, 0.07); color: #fff; font-size: 0.95rem;
+}
+#board-list li.me { background: rgba(255, 215, 0, 0.2); box-shadow: inset 0 0 0 2px var(--neon-gold, #ffd700); }
+.board-pos { flex: 0 0 2.4em; text-align: center; font-weight: bold; color: var(--neon-gold, #ffd700); font-variant-numeric: tabular-nums; }
+.board-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: bold; }
+.board-score { flex: 0 0 auto; font-weight: bold; font-variant-numeric: tabular-nums; color: var(--neon-cyan, #00ffcc); }
+#board-msg { color: #e6dcf2; font-size: 0.95rem; margin: 14px 0; }
+#board-legend { color: #a99fba; font-size: 0.72rem; margin: 8px 0 10px; }
+#btn-board-close, #btn-board-retry, #btn-confirm-yes, #btn-confirm-no {
+    margin: 0; padding: 12px 18px; border-radius: 30px; font-family: inherit; font-size: 0.95rem; font-weight: bold; letter-spacing: 2px; cursor: pointer;
+}
+#btn-board-close, #btn-confirm-yes { border: 0; color: #2a1600; background: linear-gradient(135deg, #ffd700, #ffb300); box-shadow: 0 0 18px rgba(255, 215, 0, 0.45); }
+#btn-board-retry, #btn-confirm-no { border: 2px solid rgba(255, 255, 255, 0.75); color: #fff; background: rgba(255, 255, 255, 0.06); }
+#btn-board-retry { align-self: center; margin-bottom: 12px; }
+#btn-board-close:active, #btn-board-retry:active, #btn-confirm-yes:active, #btn-confirm-no:active { transform: scale(0.97); }
+#confirm-text { color: #e6dcf2; font-size: 0.95rem; line-height: 1.5; margin: 0 0 6px; }
+#confirm-text b { color: #fff; }
+@media (max-height: 520px) {
+    #board-box { padding: 12px 16px; }
+    #board-title { font-size: 1.1rem; }
+    #board-sub, #board-legend { display: none; }
+    #board-list { max-height: 42vh; }
+    #confirm-box { padding: 14px 20px; gap: 8px; }
 }
