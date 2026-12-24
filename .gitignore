@@ -6,3 +6,7 @@ android/local.properties
 *.jks
 node_modules/
 __pycache__/
+
+# Cloudflare: cartella prodotta da cloudflare/build.mjs e stato locale di wrangler
+dist-cloudflare/
+.wrangler/
