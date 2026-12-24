@@ -284,9 +284,10 @@
             const rows = await r.json();
             if (!rows.length) { $('#players-body').textContent = 'Nessun giocatore registrato.'; return; }
             const f = d => new Date(d).toLocaleString('it-IT');
+            const sc = v => typeof v === 'number' ? String(Math.round(v * 100) / 100).replace('.', ',') : '—';     // V44
             $('#players-body').innerHTML = `<div style="font-size:.8rem;color:#aaa;margin-bottom:6px">${rows.length} giocatori — ordinati per ultima partita</div>` +
-                '<table><thead><tr><th>Giocatore</th><th>Riprende dal livello</th><th>Record</th><th>Percorsi completi</th><th>Prima partita</th><th>Ultima partita</th></tr></thead><tbody>' +
-                rows.map(p => `<tr><td><b>${p.name}</b></td><td>${p.level}</td><td>livello ${p.best_level}</td><td>${p.games}</td><td>${f(p.created_at)}</td><td>${f(p.updated_at)}</td></tr>`).join('') + '</tbody></table>';
+                '<table><thead><tr><th>Giocatore</th><th>Riprende dal livello</th><th>Record</th><th>Score</th><th>Miglior score</th><th>Percorsi completi</th><th>Prima partita</th><th>Ultima partita</th></tr></thead><tbody>' +
+                rows.map(p => `<tr><td><b>${p.name}</b></td><td>${p.level}</td><td>livello ${p.best_level}</td><td>${sc(p.score)}</td><td>${sc(p.best_score)}</td><td>${p.games}</td><td>${f(p.created_at)}</td><td>${f(p.updated_at)}</td></tr>`).join('') + '</tbody></table>';
         } catch (e) { $('#players-body').textContent = 'Errore: ' + e.message; }
     }
     $('#btn-players').addEventListener('click', loadPlayers);

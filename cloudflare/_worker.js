@@ -36,7 +36,8 @@ function database(env) {
             env.DB.prepare(`create table if not exists players (
                 key text primary key, name text not null,
                 level integer not null default 1, best_level integer not null default 1,
-                games integer not null default 0, created_at text not null, updated_at text not null)`),
+                games integer not null default 0, score real not null default 0, best_score real not null default 0,
+                created_at text not null, updated_at text not null)`),
             env.DB.prepare(`create table if not exists docs (
                 name text primary key, body text not null, updated_at text not null)`),
         ];
@@ -44,10 +45,22 @@ function database(env) {
             .bind('dance-config', JSON.stringify(SEED.config, null, 2), now));
         if (SEED && Array.isArray(SEED.history)) stmts.push(env.DB.prepare('insert or ignore into docs (name, body, updated_at) values (?1, ?2, ?3)')
             .bind('dance-history', JSON.stringify(SEED.history, null, 1), now));
-        schemaReady = env.DB.batch(stmts).then(() => env.DB);
+        schemaReady = env.DB.batch(stmts).then(() => ensureScoreColumns(env.DB)).then(() => env.DB);
         schemaReady.catch(() => { schemaReady = null; });
     }
     return schemaReady;
+}
+
+// V44: la tabella «players» nata prima della classifica riceve le due colonne del punteggio (una volta sola)
+async function ensureScoreColumns(db) {
+    const probe = () => db.prepare('select score, best_score from players limit 1').first();
+    try { await probe(); return; } catch (e) { /* colonne assenti: si aggiungono qui sotto */ }
+    try {
+        await db.batch([
+            db.prepare('alter table players add column score real not null default 0'),
+            db.prepare('alter table players add column best_score real not null default 0'),
+        ]);
+    } catch (e) { await probe(); }     // un'altra istanza le ha appena aggiunte: se adesso ci sono, va bene
 }
 
 const docGet = (db, name) => db.prepare('select body from docs where name = ?1').bind(name).first('body');
@@ -98,7 +111,18 @@ async function danceHistoryGet(env) {
 }
 
 // ---- giocatori: nome, livello da riprendere, record --------------------------------------------
-const PLAYER_COLS = 'name, level, best_level, games';
+// V44: PUNTEGGIO e CLASSIFICA. Il gioco manda il punteggio della partita in corso a ogni livello superato:
+// si conserva quello (per riprendere) e il migliore di sempre (per la classifica). Il valore e' dichiarato dal
+// gioco: lo si accetta solo fra 0 e il numero di livelli superati (un punto al massimo per livello).
+const MAX_SCORE = 15;              // un punto per livello: CONFIG.MAX_LEVEL di game.js
+const BOARD_MAX = 100;             // righe della classifica
+const ADMIN_KEY = 'hatem_admin';   // il profilo di prova non entra in classifica
+function cleanScore(v, level, completed) {
+    if (typeof v !== 'number' || !Number.isFinite(v)) return null;      // versione vecchia del gioco: non lo manda
+    const cap = completed ? MAX_SCORE : Math.min(MAX_SCORE, Math.max(0, level - 1));
+    return Math.round(Math.max(0, Math.min(cap, v)) * 100) / 100;
+}
+const PLAYER_COLS = 'name, level, best_level, games, score, best_score';
 
 async function playerApi(request, env, isLogin) {
     const db = await database(env);
@@ -123,15 +147,28 @@ async function playerApi(request, env, isLogin) {
     } else {
         const level = Math.max(1, Math.min(99, parseInt(data.level, 10) || 1));
         const completed = data.completed === true;
-        row = await db.prepare(`update players set level = ?2, best_level = max(best_level, ?3), games = games + ?4, updated_at = ?5
+        const score = cleanScore(data.score, level, completed);          // V44: null = il gioco non lo manda
+        row = await db.prepare(`update players set level = ?2, best_level = max(best_level, ?3), games = games + ?4, updated_at = ?5,
+                                score = case when ?6 is null then score when ?4 > 0 then 0 else ?6 end,
+                                best_score = max(best_score, coalesce(?6, 0))
                                 where key = ?1 returning ${PLAYER_COLS}`)
-            .bind(key, level, completed ? 99 : Math.max(1, level - 1), completed ? 1 : 0, now).first();
+            .bind(key, level, completed ? 99 : Math.max(1, level - 1), completed ? 1 : 0, now, score).first();
         if (!row) return text(404, 'giocatore sconosciuto');
     }
     return json(row);
 }
 
 // V41: elenco per l'amministrazione, senza token (come il salvataggio della matrice)
+// V44: classifica — il miglior punteggio di ogni giocatore che ha superato almeno un livello
+async function leaderboard(env) {
+    const db = await database(env);
+    if (!db) return text(503, 'base dati non configurata');
+    const r = await db.prepare(`select name, best_score as score, best_level, games from players
+                                where best_score > 0 and key <> ?1
+                                order by best_score desc, name collate nocase asc limit ${BOARD_MAX}`).bind(ADMIN_KEY).all();
+    return json(r.results || []);
+}
+
 async function playersList(env) {
     const db = await database(env);
     if (!db) return text(503, 'base dati non configurata');
@@ -195,6 +232,7 @@ export default {
                     return method === 'POST' ? await playerApi(request, env, path === '/api/player/login') : text(405, 'Method not allowed');
                 }
                 if (path === '/api/players') return read ? await playersList(env) : text(405, 'Method not allowed');
+                if (path === '/api/leaderboard') return read ? await leaderboard(env) : text(405, 'Method not allowed');
                 return text(404, 'Not found');
             }
         } catch (e) {

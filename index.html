@@ -7,7 +7,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#0a0a0a">
     <title>Pizzica Master</title>
-    <link rel="stylesheet" href="style.css?v=4300">
+    <link rel="stylesheet" href="style.css?v=4400">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-192.png">
@@ -28,6 +28,8 @@
     <audio id="audio-level-5" src="musica-livello-5.mp3" loop preload="none"></audio>
     <!-- V22: musica di accoglienza (menu / tutorial), finisce quando inizia il livello -->
     <audio id="audio-home" src="musica-accoglienza.mp3" loop preload="auto"></audio>
+    <!-- V44: il pubblico fischia la risposta sbagliata (estratto libero, vedi docs/CREDITI.md) -->
+    <audio id="audio-boo" src="buu-pubblico.mp3" preload="auto"></audio>
 
     <!-- Projecteurs disco - GAUCHE -->
     <div class="spotlight spotlight-left-top">
@@ -81,11 +83,12 @@
             </div>
             <div id="intro-dots"></div>
             <div id="intro-hint">tocca per continuare</div>
-            <!-- V29: pagina precedente -->
-            <button id="intro-back" style="visibility: hidden;">◀ INDIETRO</button>
+            <!-- V29: pagina precedente — V44: «SALTA TUTORIAL» in basso a destra del riquadro -->
+            <div id="intro-foot">
+                <button id="intro-back" style="visibility: hidden;">◀ INDIETRO</button>
+                <button id="intro-menu">SALTA TUTORIAL</button>
+            </div>
         </div>
-        <!-- V43: dalle REGOLE aperte dal menu, ritorno al menu sempre visibile (in alto a destra) -->
-        <button id="intro-menu" style="display: none;">TORNA AL MENU</button>
     </div>
 
     <!-- ============================================
@@ -121,6 +124,11 @@
             <button id="btn-play" disabled>PLAY</button>
             <button id="btn-tutorial">TUTORIAL</button>
             <button id="btn-rules">REGOLE</button>
+            <!-- V44: CLASSIFICA (dopo aver finito il gioco) e NUOVA PARTITA (dal livello 2 in poi) -->
+            <div id="menu-extra">
+                <button id="btn-board" style="display: none;">&#127942; CLASSIFICA</button>
+                <button id="btn-newgame" style="display: none;">&#8635; NUOVA PARTITA</button>
+            </div>
             <!-- V18: signature sous le menu initial -->
             <div id="credits">Designed by Hatem Maaroufi<small>(2026)</small></div>
         </main>
@@ -138,7 +146,8 @@
             <span id="tut-page">1 / 4</span>
             <button id="tut-next" class="tut-arrow" aria-label="pagina successiva">&#9654;</button>
         </div>
-        <button id="tut-close">TORNA AL MENU</button>
+        <!-- V44: «SALTA TUTORIAL» in basso a destra, sotto le frecce -->
+        <div id="tut-foot"><button id="tut-close">SALTA TUTORIAL</button></div>
     </div>
 
     <!-- ============================================
@@ -192,7 +201,8 @@
     <div id="countdown">3</div>
 
     <!-- GO Message -->
-    <div id="go-message">GO!</div>
+    <!-- V44: «SCEGLI» con l'occhiolino al posto di «GO!» -->
+    <div id="go-message">SCEGLI <span>&#128521;</span></div>
 
     <!-- ECCO Message (for comparison) -->
     <div id="ecco-message">ECCO!</div>
@@ -230,6 +240,8 @@
             <span class="frustrato-text">Frustrato/a? Clicca per comprendere il tuo errore!</span>
         </button>
         <button id="btn-next-level" style="display:none;">LIVELLO SUCCESSIVO</button>
+        <!-- V44: dopo l'ultimo livello, la classifica di tutti i giocatori -->
+        <button id="btn-result-board" style="display:none;">&#127942; CLASSIFICA</button>
         <button id="btn-restart">RICOMINCIA</button>
     </div>
 
@@ -249,11 +261,35 @@
         </div>
     </div>
 
-    <!-- Fireworks pour victoire -->
-    <div id="fireworks-container"></div>
+    <!-- V44: fuochi d'artificio della vittoria (un canvas, dietro il riquadro del risultato) -->
+    <div id="fireworks-container" aria-hidden="true"></div>
+
+    <!-- V44: CLASSIFICA — nome e miglior punteggio di tutti i giocatori -->
+    <div id="board-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="board-title">
+        <div id="board-box">
+            <h2 id="board-title">&#127942; CLASSIFICA</h2>
+            <p id="board-sub">Il miglior punteggio di ogni giocatore</p>
+            <p id="board-me"></p>
+            <ol id="board-list"></ol>
+            <p id="board-msg"></p>
+            <button id="btn-board-retry" style="display: none;">RIPROVA</button>
+            <p id="board-legend">&#127942; = ha completato tutti i livelli</p>
+            <button id="btn-board-close">CHIUDI</button>
+        </div>
+    </div>
+
+    <!-- V44: conferma della NUOVA PARTITA -->
+    <div id="confirm-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+        <div id="confirm-box">
+            <h2 id="confirm-title">NUOVA PARTITA?</h2>
+            <p id="confirm-text"></p>
+            <button id="btn-confirm-yes">S&Igrave;, RICOMINCIO</button>
+            <button id="btn-confirm-no">NO, CONTINUO</button>
+        </div>
+    </div>
 
 
-    <script src="looks.js?v=4300"></script>
-    <script src="game.js?v=4300"></script>
+    <script src="looks.js?v=4400"></script>
+    <script src="game.js?v=4400"></script>
 </body>
 </html>
