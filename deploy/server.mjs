@@ -62,6 +62,47 @@ async function getPool() {
     return pgPool;
 }
 
+// V41: base LEGGERA in un file JSON (DATA_DIR/players.json), usata quando Postgres non e' configurato.
+// Pochi giocatori: un documento per giocatore, scrittura atomica (file temporaneo + rename),
+// scritture in coda una alla volta. Nessun modulo da installare.
+const DATA_DIR = resolve(process.env.DATA_DIR || ROOT);
+const PLAYERS_FILE = join(DATA_DIR, 'players.json');
+let playersCache = null, writeChain = Promise.resolve();
+async function loadPlayers() {
+    if (playersCache) return playersCache;
+    try { playersCache = JSON.parse(await fsp.readFile(PLAYERS_FILE, 'utf8')); } catch (e) { playersCache = {}; }
+    if (!playersCache || typeof playersCache !== 'object' || Array.isArray(playersCache)) playersCache = {};
+    return playersCache;
+}
+function savePlayers() {
+    writeChain = writeChain.then(async () => {
+        await fsp.mkdir(DATA_DIR, { recursive: true });
+        const tmp = PLAYERS_FILE + '.tmp';
+        await fsp.writeFile(tmp, JSON.stringify(playersCache, null, 1));
+        await fsp.rename(tmp, PLAYERS_FILE);
+    }).catch((e) => console.error('players.json:', e.message));
+    return writeChain;
+}
+const pub = (p) => ({ name: p.name, level: p.level, best_level: p.best_level, games: p.games });
+const fileStore = {
+    async login(key, name) {
+        const all = await loadPlayers(); const now = new Date().toISOString();
+        if (!all[key]) all[key] = { name, level: 1, best_level: 1, games: 0, created_at: now, updated_at: now };
+        else all[key].updated_at = now;
+        await savePlayers(); return pub(all[key]);
+    },
+    async progress(key, level, best, games) {
+        const all = await loadPlayers(); const p = all[key];
+        if (!p) return null;
+        p.level = level; p.best_level = Math.max(p.best_level, best); p.games += games; p.updated_at = new Date().toISOString();
+        await savePlayers(); return pub(p);
+    },
+    async list() {
+        const all = await loadPlayers();
+        return Object.values(all).sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at))).slice(0, 500);
+    },
+};
+
 const server = createServer(async (req, res) => {
     try {
         // V22: giocatori — nome, livello da riprendere, record. Postgres Railway (la base di
@@ -72,21 +113,20 @@ const server = createServer(async (req, res) => {
             req.on('end', async () => {
                 try {
                     const pool = await getPool();
-                    if (!pool) { res.writeHead(503, { 'Content-Type': 'text/plain' }).end('base dati non configurata'); return; }
                     const data = JSON.parse(body || '{}');
                     const name = String(data.name || '').replace(/\s+/g, ' ').trim().slice(0, 24);
                     if (!/^[\p{L}\p{N} _.'\-]{2,24}$/u.test(name)) { res.writeHead(400, { 'Content-Type': 'text/plain' }).end('nome non valido'); return; }
                     const key = name.toLowerCase();
                     let row;
                     if (req.url === '/api/player/login') {
-                        row = (await pool.query(
+                        row = !pool ? await fileStore.login(key, name) : (await pool.query(
                             `insert into pizzica_players (key, name) values ($1, $2)
                              on conflict (key) do update set updated_at = now()
                              returning name, level, best_level, games`, [key, name])).rows[0];
                     } else {
                         const level = Math.max(1, Math.min(99, parseInt(data.level, 10) || 1));
                         const completed = data.completed === true;
-                        row = (await pool.query(
+                        row = !pool ? await fileStore.progress(key, level, completed ? 99 : Math.max(1, level - 1), completed ? 1 : 0) : (await pool.query(
                             `update pizzica_players set level = $2, best_level = greatest(best_level, $3),
                              games = games + $4, updated_at = now() where key = $1
                              returning name, level, best_level, games`, [key, level, completed ? 99 : Math.max(1, level - 1), completed ? 1 : 0])).rows[0];
@@ -100,7 +140,7 @@ const server = createServer(async (req, res) => {
             });
             return;
         }
-        if (/^\/(node_modules|package(-lock)?\.json)(\/|$)/.test(req.url)) { res.writeHead(404).end(); return; }
+        if (/^\/(node_modules|package(-lock)?\.json|players\.json)(\/|$|\.)/.test(req.url)) { res.writeHead(404).end(); return; }
         // V20: la racine renvoie une redirection HTTP (302, jamais mise en cache) vers la
         // version courante lue dans <ROOT>/CURRENT — un cache (proxy, navigateur, app
         // Android) ne peut plus garder une vieille page d'accueil pointant sur une vieille version.
@@ -145,13 +185,12 @@ const server = createServer(async (req, res) => {
         }
         // V22: progresso dei giocatori per l'amministrazione (token obbligatorio)
         if (req.method === 'GET' && req.url.split('?')[0] === '/api/players') {
-            const token = process.env.ADMIN_TOKEN || '';
-            if (!token || req.headers['x-admin-token'] !== token) { res.writeHead(401, { 'Content-Type': 'text/plain' }).end('token non valido'); return; }
+            // V41: senza token, come il salvataggio della matrice (ordine dell'owner del 10/12/2026)
             try {
                 const pool = await getPool();
-                if (!pool) { res.writeHead(503, { 'Content-Type': 'text/plain' }).end('base dati non configurata'); return; }
-                const r = await pool.query('select name, level, best_level, games, created_at, updated_at from pizzica_players order by updated_at desc limit 500');
-                res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(r.rows));
+                const rows = !pool ? await fileStore.list()
+                    : (await pool.query('select name, level, best_level, games, created_at, updated_at from pizzica_players order by updated_at desc limit 500')).rows;
+                res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(rows));
             } catch (e) { res.writeHead(500, { 'Content-Type': 'text/plain' }).end('errore base dati'); }
             return;
         }

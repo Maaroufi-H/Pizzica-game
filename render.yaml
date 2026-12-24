@@ -1,0 +1,13 @@
+# V41: hebergement gratuit Render (web service Node, plan free)
+services:
+  - type: web
+    name: pizzica-master
+    runtime: node
+    plan: free
+    branch: v41-render
+    buildCommand: npm install --omit=dev
+    startCommand: node deploy/server.mjs
+    healthCheckPath: /
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
