@@ -3062,7 +3062,7 @@ class PizzicaGame {
         // con un colore e un carattere suoi (classe player-name): si stacca dalle parole intorno
         const safeName = (this.playerName || '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
         const title = (word, emoji) => safeName
-            ? `${word},<span class="who-line"><span class="player-name">${safeName}!</span>${emoji ? ' ' + emoji : ''}</span>`
+            ? `${word}, <span class="who-line"><span class="player-name">${safeName}!</span>${emoji ? ' ' + emoji : ''}</span>`
             : `${word}!${emoji ? ' ' + emoji : ''}`;
         this.btnResultBoard.style.display = 'none';
 
