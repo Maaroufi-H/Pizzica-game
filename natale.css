@@ -221,7 +221,7 @@ html.natale #intro-ok:disabled { box-shadow: inset 0 0 0 2px rgba(255, 255, 255,
 html.natale #intro-back { background: rgba(9, 36, 88, 0.86); color: var(--nat-ice); border-color: rgba(223, 245, 255, 0.8); box-shadow: none; }
 html.natale .tut-arrow { background: rgba(9, 36, 88, 0.86); border-color: var(--nat-gold); color: var(--nat-gold); box-shadow: 0 5px 12px rgba(4, 16, 50, 0.35); }
 html.natale .tut-arrow:hover { background: rgba(20, 60, 130, 0.95); }
-html.natale #tut-close { background: linear-gradient(180deg, #ee3b4a 0%, #c9162a 100%); }
+html.natale #tut-close, html.natale #intro-menu { background: linear-gradient(180deg, #ee3b4a 0%, #c9162a 100%); }
 /* V43: pausa e «TORNA AL MENU» nei colori del tema */
 html.natale #btn-pause { background: rgba(9, 36, 88, 0.9); border-color: var(--nat-gold); box-shadow: 0 4px 10px rgba(4, 16, 50, 0.4); }
 html.natale #btn-pause:hover, html.natale #btn-pause:active { box-shadow: 0 0 16px rgba(255, 215, 106, 0.8); }
