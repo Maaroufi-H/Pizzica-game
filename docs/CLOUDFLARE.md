@@ -15,13 +15,15 @@ Pubblicato il 24/12/2026 sull'account Cloudflare dell'owner, senza carta di cred
 - **File del gioco** (pagine, sprite, musica, video): serviti da Pages, senza passare dal Worker.
   Le richieste ai file statici sono gratuite e non hanno limite.
 - **Worker** (`_worker.js`): riceve solo gli indirizzi elencati in `_routes.json`:
-  - `/api/player/login`, `/api/player/progress`, `/api/players` — giocatori (nome, livello, record);
+  - `/api/player/login`, `/api/player/progress`, `/api/players` — giocatori (nome, livello, record, punteggio);
+  - `/api/leaderboard` — classifica (V44): miglior punteggio di ogni giocatore, i primi 100, sola lettura;
   - `/api/dance-config`, `/api/dance-history`, `/dance-config.json` — matrice dei movimenti e storico;
   - `/index.html`, `/admin.html` — per rispondere senza la redirezione che Pages fa sui `.html`;
   - `*.mp3`, `*.mp4` — per le richieste «Range» (risposta 206): Pages da solo risponde sempre col file
     intero, e Safari su iPhone non riproduce audio/video senza 206.
 - **Base D1**, due tabelle create dal Worker al primo uso:
-  - `players` (key, name, level, best_level, games, created_at, updated_at);
+  - `players` (key, name, level, best_level, games, score, best_score, created_at, updated_at) — le colonne `score` e
+    `best_score` (V44) vengono aggiunte dal Worker alla prima richiesta, senza toccare le righe esistenti;
   - `docs` (name, body, updated_at): `dance-config` (matrice attiva) e `dance-history` (ultime 60).
 - **Perché D1 e non KV o un file JSON**: un file distribuito col sito non si può modificare; KV propaga
   le scritture con ritardo (fino a 60 s), mentre dopo «APPLICA» l'amministrazione rilegge subito la
