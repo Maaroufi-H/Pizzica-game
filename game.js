@@ -181,6 +181,8 @@ const INTRO_PAGES = [
     { icon: '↗', html: 'Livello dopo livello la sfida <strong>cresce</strong>: la sequenza modello è sempre <em>più lunga</em> (più movimenti da ricordare), le coppie fra cui scegliere passano da <em>2 a 3 e poi a 4</em>, e negli ultimi livelli arrivano anche i <em>tre quarti di giro</em>.' },
     // V39: il punteggio
     { icon: '★', html: 'Ogni livello superato vale <strong>1 punto</strong>. Ogni errore in quel livello toglie <strong>0,25</strong>, ma al massimo perdi <strong>mezzo punto</strong> per livello. Il punteggio è in alto a sinistra.' },
+    // V44: ultima pagina delle regole — la classifica generale
+    { icon: '🏆', html: 'La <strong>classifica generale</strong>, con il nome e il punteggio di tutti i giocatori, si vede <strong>alla fine del gioco</strong>. Da quel momento resta <strong>sempre accessibile</strong> dal menu principale.' },
     { icon: '✎', name: true, account: true, html: 'Scrivi il tuo username' },
     { icon: '😉', account: true, score: true, html: 'Il livello raggiunto viene salvato e ripreso la prossima volta <strong>quando reinserisci lo stesso username</strong>. Ricordati bene il tuo username!' }
 ];
