@@ -2916,7 +2916,7 @@ class PizzicaGame {
             if (now < fw.until && fw.left > 0 && now >= fw.next) {
                 launch(now);
                 // i primi tre partono quasi insieme, poi uno ogni mezzo secondo circa
-                fw.next = now + (fw.launched < 3 ? 140 : (big ? 300 : 430) + Math.random() * (big ? 380 : 520));
+                fw.next = now + (fw.launched < 3 ? 140 : (big ? 280 : 360) + Math.random() * (big ? 360 : 420));
             }
             // scia: l'immagine di prima svanisce un poco a ogni quadro
             ctx.globalCompositeOperation = 'destination-out';
