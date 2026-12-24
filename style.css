@@ -1838,7 +1838,7 @@ button:disabled {
 #intro-dots span { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); transition: background 0.3s, transform 0.3s; }
 #intro-dots span.on { background: var(--neon-gold); transform: scale(1.35); }
 #intro-hint { margin-top: 14px; color: var(--neon-cyan); font-size: 0.72rem; letter-spacing: 2px; text-transform: uppercase; animation: interludeHint 1.8s ease-in-out infinite; }
-#btn-rules, #btn-look {
+#btn-rules {
     margin-top: 8px; padding: 7px 22px; border-radius: 30px; border: 1px solid rgba(255, 215, 0, 0.7);
     background: rgba(255, 215, 0, 0.06); color: #ffd700; font-weight: bold; letter-spacing: 2px; font-size: 0.8rem; cursor: pointer;
 }
@@ -1871,3 +1871,88 @@ button:disabled {
 }
 body.in-game #score-display { display: block; }
 .score-gained { color: var(--neon-gold, #ffd700); font-weight: bold; margin: 4px 0; }
+
+/* ============================================
+   V43: pausa, punteggio nel menu, «TORNA AL MENU» sempre visibile, proverbio dell'intermezzo
+   ============================================ */
+/* pulsante di pausa: in alto a sinistra, solo durante il gioco; il punteggio gli sta accanto */
+#btn-pause {
+    position: fixed; top: 6px; left: 8px; z-index: 900; display: none;
+    width: 40px; height: 40px; min-width: 0; min-height: 0; padding: 0; margin: 0; border-radius: 50%; cursor: pointer;
+    align-items: center; justify-content: center; gap: 5px;
+    border: 2px solid var(--neon-gold, #ffd700); background: rgba(0, 0, 0, 0.6);
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.35);
+}
+#btn-pause::before, #btn-pause::after {
+    content: ''; display: block; width: 5px; height: 15px; border-radius: 2px; background: var(--neon-gold, #ffd700);
+}
+#btn-pause:active { transform: scale(0.94); }
+body.in-game #btn-pause { display: flex; }
+body.in-game #score-display { top: 8px; left: 56px; }
+/* telefono: sullo schermo delle tessere il titolo passa a destra, la prima riga resta a pausa e punteggio */
+@media (max-width: 480px) {
+    #game-ui-small h2 { text-align: right; padding-right: 10px; }
+}
+/* il punteggio si vede anche nel menu, appena il giocatore e' riconosciuto */
+body.has-player #score-display { display: block; }
+
+/* riquadro della pausa: sopra tutto il resto, il gioco dietro e' fermo */
+#pause-overlay {
+    position: fixed; inset: 0; z-index: 2000; display: none; align-items: center; justify-content: center;
+    padding: 24px; background: rgba(4, 4, 12, 0.84);
+}
+#pause-box {
+    width: min(320px, 100%); display: flex; flex-direction: column; align-items: stretch; gap: 14px; text-align: center;
+    padding: 26px 24px 24px; border-radius: 22px; border: 2px solid var(--neon-gold, #ffd700);
+    background: linear-gradient(160deg, rgba(34, 14, 52, 0.98), rgba(10, 8, 24, 0.98));
+    box-shadow: 0 0 34px rgba(255, 215, 0, 0.28);
+}
+#pause-title { color: var(--neon-gold, #ffd700); font-size: 1.5rem; letter-spacing: 8px; text-indent: 8px; margin: 0 0 6px; }
+#btn-resume, #btn-quit {
+    padding: 13px 18px; border-radius: 30px; font-family: inherit; font-size: 1rem; font-weight: bold; letter-spacing: 2px; cursor: pointer;
+}
+#btn-resume { border: 0; color: #2a1600; background: linear-gradient(135deg, #ffd700, #ffb300); box-shadow: 0 0 18px rgba(255, 215, 0, 0.45); }
+#btn-quit { border: 2px solid rgba(255, 255, 255, 0.75); color: #fff; background: rgba(255, 255, 255, 0.06); }
+#btn-resume:active, #btn-quit:active { transform: scale(0.97); }
+
+/* «TORNA AL MENU» del tutorial e delle regole: fisso in alto a destra, sempre visibile (la pagina non scorre) */
+#tut-close, #intro-menu {
+    position: fixed; top: 8px; right: 8px; z-index: 950; margin: 0;
+    padding: 9px 14px; border-radius: 30px; border: 1px solid rgba(255, 255, 255, 0.8);
+    background: linear-gradient(135deg, #ff0055, #cc0044); color: #fff;
+    font-family: inherit; font-size: 0.78rem; font-weight: bold; letter-spacing: 1px; cursor: pointer;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+#tutorial-screen { padding-top: 54px; }
+/* schermi stretti: pulsante piu' piccolo, per non toccare il tondo dell'icona delle regole */
+@media (max-width: 400px) {
+    #tut-close, #intro-menu { padding: 7px 10px; font-size: 0.7rem; letter-spacing: 0.5px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+    #tutorial-screen { padding-top: 8px; }
+    #tut-close, #intro-menu { padding: 7px 12px; font-size: 0.72rem; }
+}
+
+/* punteggio del giocatore nella pagina che segue lo username */
+#intro-score {
+    margin: -8px 0 20px; padding: 8px 18px; border-radius: 16px;
+    border: 1px solid rgba(255, 215, 0, 0.6); background: rgba(255, 215, 0, 0.08);
+    color: var(--neon-gold, #ffd700); font-weight: bold; letter-spacing: 1px; font-variant-numeric: tabular-nums;
+}
+
+/* proverbio dell'intermezzo: in evidenza, la riga di sempre sotto, piu' piccola */
+#interlude-proverb {
+    display: none; font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-weight: bold;
+    font-size: 1.32rem; line-height: 1.35; color: var(--neon-gold, #ffd700);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.85); text-wrap: balance; margin: 0 0 12px;
+    animation: interludeText 0.7s ease-out both;
+}
+#interlude-proverb + #interlude-text { font-size: 1rem; line-height: 1.45; margin-bottom: 22px; color: #efe6d4; }
+@media (max-width: 480px) {
+    #interlude-proverb { font-size: 1.2rem; }
+    #interlude-proverb + #interlude-text { font-size: 0.95rem; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+    #interlude-proverb { font-size: 1.05rem; margin-bottom: 6px; }
+    #interlude-proverb + #interlude-text { font-size: 0.86rem; line-height: 1.32; margin-bottom: 10px; }
+}
