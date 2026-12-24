@@ -3,7 +3,8 @@
  *
  * Fa su Cloudflare quello che deploy/server.mjs fa su un server Node:
  *  - i file del gioco sono serviti da Pages (env.ASSETS) senza passare di qui: vedi _routes.json,
- *    arrivano al Worker solo /api/*, /dance-config.json, /index.html e /admin.html;
+ *    arrivano al Worker solo /api/*, /dance-config.json, /index.html, /admin.html e i file audio/video
+ *    (*.mp3, *.mp4: per le richieste «Range», che Pages da solo non onora);
  *  - i dati condivisi e modificabili (matrice dei movimenti + storico, giocatori) stanno in una
  *    base D1 (SQLite di Cloudflare), binding «DB». D1 e non KV: dopo «APPLICA» l'amministrazione
  *    rilegge subito la matrice, e D1 restituisce sempre l'ultima scrittura.
@@ -14,6 +15,8 @@
  */
 
 const SEED = null; /*__SEED__*/
+// dimensione in byte dei file audio/video, scritta da build.mjs: serve per rispondere alle richieste «Range»
+const MEDIA = {}; /*__MEDIA__*/
 
 const HEADERS_TEXT = { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' };
 const HEADERS_JSON = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
@@ -136,6 +139,47 @@ async function playersList(env) {
     return json(r.results || []);
 }
 
+// ---- audio e video «a pezzi» (richieste Range) -------------------------------------------------
+// Pages risponde sempre col file intero (200) anche a una richiesta Range; server.mjs rispondeva 206.
+// Safari su iPhone non riproduce audio/video senza 206, e il video parte prima se il browser puo'
+// chiedere solo il pezzo che gli serve. Stessa regola di server.mjs.
+async function media(request, env, url, size) {
+    const range = request.headers.get('Range');
+    if (!range || request.method !== 'GET') {
+        const res = await env.ASSETS.fetch(request);
+        const out = new Response(res.body, res);
+        out.headers.set('Accept-Ranges', 'bytes');
+        return out;
+    }
+    const m = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+    let start, end;
+    if (m && (m[1] !== '' || m[2] !== '')) {
+        if (m[1] === '') {                       // bytes=-N : gli ultimi N byte
+            start = Math.max(0, size - Number(m[2])); end = size - 1;
+        } else {
+            start = Number(m[1]); end = m[2] === '' ? size - 1 : Math.min(Number(m[2]), size - 1);
+        }
+    }
+    if (start === undefined || start >= size || start > end) {
+        return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}`, 'Accept-Ranges': 'bytes' } });
+    }
+    const res = await env.ASSETS.fetch(new Request(url.toString(), { method: 'GET' }));
+    if (!res.ok || !res.body) return res;
+    const headers = new Headers();
+    for (const h of ['Content-Type', 'Cache-Control', 'ETag', 'X-Content-Type-Options']) {
+        const v = res.headers.get(h); if (v) headers.set(h, v);
+    }
+    headers.set('Accept-Ranges', 'bytes');
+    headers.set('Content-Range', `bytes ${start}-${end}/${size}`);
+    if (start === 0 && end === size - 1) {       // «bytes=0-»: tutto il file, in streaming
+        const fixed = new FixedLengthStream(size);
+        res.body.pipeTo(fixed.writable).catch(() => {});
+        return new Response(fixed.readable, { status: 206, headers });
+    }
+    const whole = await res.arrayBuffer();       // un pezzo: i file piu' grandi pesano 12 MiB
+    return new Response(whole.slice(start, end + 1), { status: 206, headers });
+}
+
 export default {
     async fetch(request, env) {
         const url = new URL(request.url);
@@ -156,6 +200,14 @@ export default {
         } catch (e) {
             console.error('pizzica api:', (e && e.message) || e);
             return text(500, 'errore del server');
+        }
+        if (read) {
+            let name = path;
+            try { name = decodeURIComponent(path); } catch (e) { /* indirizzo malformato: lo gestisce Pages */ }
+            if (Object.prototype.hasOwnProperty.call(MEDIA, name)) {
+                try { return await media(request, env, url, MEDIA[name]); }
+                catch (e) { console.error('pizzica media:', (e && e.message) || e); return env.ASSETS.fetch(request); }
+            }
         }
         // Pages toglie «.html» con una redirezione; il service worker e i link del gioco chiedono i file
         // col loro nome: si risponde direttamente con la pagina, senza redirezione.

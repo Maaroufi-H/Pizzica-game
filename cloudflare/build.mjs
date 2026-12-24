@@ -26,6 +26,7 @@ const files = tracked.filter((f) =>
 
 await fsp.rm(OUT, { recursive: true, force: true });
 let total = 0, biggest = ['', 0];
+const media = {};   // '/nome.mp3' -> byte: il Worker ne ha bisogno per le richieste Range
 for (const f of files) {
     const src = join(ROOT, f), dst = join(OUT, f);
     const st = await fsp.stat(src);
@@ -33,6 +34,7 @@ for (const f of files) {
     await fsp.mkdir(dirname(dst), { recursive: true });
     await fsp.copyFile(src, dst);
     total += st.size; if (st.size > biggest[1]) biggest = [f, st.size];
+    if (/\.(mp3|mp4)$/i.test(f)) media['/' + f] = st.size;
 }
 
 // matrice di partenza: scritta nella base D1 solo se e' vuota
@@ -47,7 +49,11 @@ if (existsSync(seedCfg)) {
 const worker = await fsp.readFile(join(HERE, '_worker.js'), 'utf8');
 const MARK = 'const SEED = null; /*__SEED__*/';
 if (!worker.includes(MARK)) throw new Error('riga SEED non trovata in cloudflare/_worker.js');
-await fsp.writeFile(join(OUT, '_worker.js'), worker.replace(MARK, () => `const SEED = ${seed};`));
+const MARK_MEDIA = 'const MEDIA = {}; /*__MEDIA__*/';
+if (!worker.includes(MARK_MEDIA)) throw new Error('riga MEDIA non trovata in cloudflare/_worker.js');
+await fsp.writeFile(join(OUT, '_worker.js'), worker
+    .replace(MARK, () => `const SEED = ${seed};`)
+    .replace(MARK_MEDIA, () => `const MEDIA = ${JSON.stringify(media)};`));
 
 // con un 404.html alla radice Pages risponde 404 per un file che non esiste
 // (senza, serve index.html con 200 a qualunque indirizzo: uno sprite mancante sembrerebbe una pagina)
@@ -55,7 +61,7 @@ await fsp.copyFile(join(HERE, '404.html'), join(OUT, '404.html'));
 
 await fsp.writeFile(join(OUT, '_routes.json'), JSON.stringify({
     version: 1,
-    include: ['/api/*', '/dance-config.json', '/index.html', '/admin.html'],
+    include: ['/api/*', '/dance-config.json', '/index.html', '/admin.html', '/*.mp3', '/*.mp4'],
     exclude: [],
 }, null, 2));
 
@@ -66,6 +72,7 @@ await fsp.writeFile(join(OUT, '_headers'),
     ['webp', 'png', 'jpg', 'jpeg', 'mp3', 'mp4'].map((e) => `/*.${e}\n  ${DAY}\n`).join('') +
     // decorazioni di Natale: sempre rivalidate (possono essere ritoccate senza cambiare nome)
     '/natale/*\n  ! Cache-Control\n' +
+    '/manifest.webmanifest\n  Content-Type: application/manifest+json; charset=utf-8\n' +
     '/*\n  X-Content-Type-Options: nosniff\n');
 
 const count = files.length + 4;
