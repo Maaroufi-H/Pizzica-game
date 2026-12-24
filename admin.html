@@ -85,7 +85,7 @@
 
     <div class="lib" id="players">
         <h2>Giocatori e progresso <button class="sec" id="btn-players" style="margin-left:10px">Aggiorna</button></h2>
-        <div id="players-body">Inserisci il token e premi «Aggiorna» per vedere i giocatori.</div>
+        <div id="players-body">Premi «Aggiorna» per vedere i giocatori.</div>
     </div>
 
     <div class="lib" id="history">
@@ -274,10 +274,10 @@
         return false;
     }
     async function loadPlayers() {
+        // V41: elenco senza token (il server non lo chiede piu'; il campo del token e' nascosto dalla V31)
         const token = $('#token').value.trim();
-        if (!token) { $('#players-body').textContent = 'Inserisci il token amministratore per vedere i giocatori.'; return; }
         try {
-            const r = await fetch('/api/players', { headers: { 'X-Admin-Token': token }, cache: 'no-store' });
+            const r = await fetch('/api/players', { headers: token ? { 'X-Admin-Token': token } : {}, cache: 'no-store' });
             if (r.status === 401) { $('#players-body').textContent = 'Token non valido (file ADMIN_TOKEN.txt, 32 caratteri).'; return; }
             if (!r.ok) { $('#players-body').textContent = 'Elenco non disponibile: ' + await r.text(); return; }
             const rows = await r.json();
