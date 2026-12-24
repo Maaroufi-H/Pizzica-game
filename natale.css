@@ -1,0 +1,363 @@
+/* ============================================================================
+   PIZZICA MASTER — V42 EDIZIONE DI NATALE (solo veste grafica)
+   Tutte le regole valgono SOLO con la classe «natale» su <html> (messa da natale.js).
+   Senza quella classe il gioco è esattamente la V41: questo file non fa nulla.
+   Niente qui tocca le regole, i tempi, i ballerini o le musiche.
+   Spegnere il tema: vedi natale.js (ENABLED) oppure l'indirizzo ?natale=0.
+   ============================================================================ */
+
+/* ---------- tavolozza: rosso Natale, verde abete, bianco neve, oro, blu inverno ---------- */
+html.natale {
+    --neon-pink: #ff4354;      /* rosso Natale, luminoso sul blu */
+    --neon-cyan: #dff5ff;      /* bianco ghiaccio */
+    --neon-blue: #3f9bea;      /* blu inverno */
+    --neon-gold: #ffd76a;      /* oro caldo */
+    --neon-purple: #35c878;    /* verde abete chiaro */
+    --dark-bg: #0a2458;
+    --nat-red: #d8202f;
+    --nat-red-d: #a51321;
+    --nat-green: #1f7d46;
+    --nat-green-l: #2c9a59;
+    --nat-gold: #ffd76a;
+    --nat-ink: #0b2350;
+    --nat-ice: #dff5ff;
+    --nat-glass: rgba(9, 36, 88, 0.74);
+    --nat-halo: 0 1px 2px #06183f, 0 0 7px rgba(6, 24, 63, 0.9);
+    --nat-ground: 110px;       /* altezza del terreno innevato: aggiornata da natale.js */
+}
+html.natale body { background: #123f86; }
+html.natale body::before { display: none; }          /* il velo scuro della V8 non serve più */
+html.natale #video-bg { display: none; }             /* il video estivo lascia il posto al paesaggio */
+
+/* ============================================================================
+   LA SCENA: cielo, luna, colline, borgo, terreno, alberi, pupazzo, Babbo Natale,
+   neve che cade, ghirlanda di luci. Uno strato fisso SOTTO tutta l'interfaccia,
+   che non riceve mai i tocchi.
+   ============================================================================ */
+#natale-scene {
+    position: fixed; inset: 0; z-index: 2; overflow: hidden; pointer-events: none;
+    contain: strict;
+}
+#natale-scene > * { position: absolute; pointer-events: none; }
+.nat-sky {
+    inset: 0;
+    background:
+        radial-gradient(1.6px 1.6px at 7% 9%, #fff 98%, transparent),
+        radial-gradient(1.2px 1.2px at 16% 21%, #fff 98%, transparent),
+        radial-gradient(1.4px 1.4px at 24% 6%, #fff 98%, transparent),
+        radial-gradient(1.1px 1.1px at 33% 15%, #dff5ff 98%, transparent),
+        radial-gradient(1.7px 1.7px at 41% 4%, #fff 98%, transparent),
+        radial-gradient(1.2px 1.2px at 52% 12%, #fff 98%, transparent),
+        radial-gradient(1.5px 1.5px at 61% 7%, #fff 98%, transparent),
+        radial-gradient(1.1px 1.1px at 69% 19%, #dff5ff 98%, transparent),
+        radial-gradient(1.6px 1.6px at 78% 5%, #fff 98%, transparent),
+        radial-gradient(1.2px 1.2px at 88% 14%, #fff 98%, transparent),
+        radial-gradient(1.4px 1.4px at 95% 24%, #fff 98%, transparent),
+        radial-gradient(1.1px 1.1px at 4% 31%, #fff 98%, transparent),
+        radial-gradient(1.3px 1.3px at 13% 39%, #dff5ff 98%, transparent),
+        radial-gradient(1.2px 1.2px at 91% 36%, #fff 98%, transparent),
+        radial-gradient(1.3px 1.3px at 82% 29%, #fff 98%, transparent),
+        radial-gradient(1.1px 1.1px at 47% 27%, #fff 98%, transparent),
+        radial-gradient(1.2px 1.2px at 28% 33%, #fff 98%, transparent),
+        radial-gradient(1.2px 1.2px at 72% 41%, #dff5ff 98%, transparent),
+        /* chiarore caldo del borgo all'orizzonte */
+        radial-gradient(120% 34% at 50% 86%, rgba(255, 214, 150, 0.30) 0%, rgba(255, 214, 150, 0) 70%),
+        linear-gradient(180deg, #0a2458 0%, #11397f 30%, #1f5cab 58%, #4f97d6 80%, #9fd0f1 100%);
+}
+.nat-moon {
+    top: 6.5vh; right: 8vw; width: clamp(40px, 8.5vw, 92px); height: clamp(40px, 8.5vw, 92px); border-radius: 50%;
+    background: radial-gradient(circle at 38% 36%, #fffdf2 0%, #fff3c9 62%, #f6e3a4 100%);
+    box-shadow: 0 0 0 6px rgba(255, 246, 207, 0.10), 0 0 34px 10px rgba(255, 240, 190, 0.35);
+}
+.nat-twinkles { inset: 0; }
+.nat-tw {
+    position: absolute; background: url('natale/scintilla.svg') no-repeat center / contain;
+    animation: natTwinkle 3.4s ease-in-out infinite; will-change: opacity, transform;
+}
+@keyframes natTwinkle {
+    0%, 100% { opacity: 0.25; transform: scale(0.6) rotate(0deg); }
+    50% { opacity: 1; transform: scale(1.1) rotate(20deg); }
+}
+.nat-hills {
+    left: 0; right: 0; bottom: calc(var(--nat-ground) * 0.5); height: calc(var(--nat-ground) * 1.15);
+    background: url('natale/colline.svg') no-repeat center bottom / 100% 100%;
+}
+.nat-village {
+    left: 0; right: 0; bottom: calc(var(--nat-ground) * 0.7); height: calc(var(--nat-ground) * 0.5);
+    background: url('natale/borgo.svg') repeat-x center bottom / auto 100%;
+}
+.nat-ground {
+    left: 0; right: 0; bottom: 0; height: var(--nat-ground);
+    background: url('natale/terreno.svg') no-repeat center bottom / 100% 100%;
+}
+/* personaggi e alberi: posizione e misura decise da natale.js (mai sopra l'interfaccia) */
+.nat-prop { display: none; }
+.nat-prop img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.nat-glow-a, .nat-glow-b { will-change: opacity; }
+.nat-glow-a { animation: natBlinkA 2.2s ease-in-out infinite; }
+.nat-glow-b { animation: natBlinkB 2.2s ease-in-out infinite; }
+@keyframes natBlinkA { 0%, 100% { opacity: 1; } 50% { opacity: 0.12; } }
+@keyframes natBlinkB { 0%, 100% { opacity: 0.12; } 50% { opacity: 1; } }
+.nat-santa { animation: natSanta 3.6s ease-in-out infinite; transform-origin: 50% 100%; will-change: transform; }
+@keyframes natSanta { 0%, 100% { transform: rotate(-1.4deg); } 50% { transform: rotate(1.4deg); } }
+.nat-snowman { animation: natSanta 4.4s ease-in-out infinite; transform-origin: 50% 100%; will-change: transform; }
+.nat-snow { inset: 0; width: 100%; height: 100%; }
+/* ghirlanda di luci in alto: base + due gruppi di aloni che si alternano */
+.nat-garland { left: 0; right: 0; top: 0; height: var(--nat-garland, 36px); }
+.nat-garland i { position: absolute; inset: 0; background-repeat: repeat-x; background-position: left top; background-size: auto 100%; }
+.nat-garland .g0 { background-image: url('natale/ghirlanda.svg'); }
+.nat-garland .ga { background-image: url('natale/ghirlanda-a.svg'); animation: natBlinkA 1.9s ease-in-out infinite; will-change: opacity; }
+.nat-garland .gb { background-image: url('natale/ghirlanda-b.svg'); animation: natBlinkB 1.9s ease-in-out infinite; will-change: opacity; }
+/* decorazioni appese: un filo e una pallina (o una stella) che dondola appena */
+.nat-pend { display: none; top: 0; transform-origin: 50% 0; animation: natSway 4.6s ease-in-out infinite; will-change: transform; }
+.nat-pend::before { content: ''; position: absolute; left: 50%; top: 0; height: calc(var(--th, 20px) + 4px); width: 1.5px; margin-left: -0.75px; background: rgba(255, 243, 201, 0.85); }
+.nat-pend img { position: absolute; left: 0; bottom: 0; width: 100%; display: block; }
+@keyframes natSway { 0%, 100% { transform: rotate(-3.5deg); } 50% { transform: rotate(3.5deg); } }
+/* personaggini: stelline e fiocchi (alcuni con la sciarpa rossa) */
+.nat-char { display: none; animation: natBob 4.2s ease-in-out infinite; will-change: transform; }
+@keyframes natBob { 0%, 100% { transform: translateY(-3px) rotate(-6deg); } 50% { transform: translateY(4px) rotate(6deg); } }
+/* particelle di luce calda intorno all'albero */
+.nat-spark { display: none; background: url('natale/scintilla.svg') no-repeat center / contain; animation: natSpark 2.8s ease-in-out infinite; will-change: opacity, transform; }
+@keyframes natSpark {
+    0%, 100% { opacity: 0; transform: translateY(4px) scale(0.5); }
+    45% { opacity: 1; transform: translateY(-3px) scale(1); }
+}
+/* Babbo Natale che guarda da sopra il bordo della pista (telefoni: non c'è posto per vederlo intero) */
+#natale-peek { position: fixed; z-index: 11; display: none; pointer-events: none; }
+/* cambio di schermo: le decorazioni spariscono e riappaiono al posto giusto, in dissolvenza */
+.nat-prop { transition: opacity 0.45s ease, left 0.5s ease, top 0.5s ease, width 0.5s ease, height 0.5s ease; }
+.nat-char, .nat-pend, #natale-peek { transition: opacity 0.45s ease; }
+html.nat-switching .nat-prop, html.nat-switching .nat-char, html.nat-switching .nat-pend, html.nat-switching #natale-peek { opacity: 0 !important; transition: none; }
+
+/* ============================================================================
+   Quando un pannello è in primo piano, lo schermo che gli sta dietro viene nascosto
+   (prima lo copriva un fondo scuro opaco): così si vede il paesaggio, non un doppione.
+   ============================================================================ */
+html.natale:not([data-nat-scene]) #home-screen,
+html.natale[data-nat-scene="start"] #home-screen,
+html.natale[data-nat-scene="intro"] #home-screen,
+html.natale[data-nat-scene="interlude"] #home-screen,
+html.natale[data-nat-scene="compare"] #game-screen { visibility: hidden; }
+
+/* ============================================================================
+   PROIETTORI (animazione esistente, solo i colori)
+   ============================================================================ */
+html.natale .spotlight { background: radial-gradient(circle, #fff 0%, #ffe9a8 50%, #d9a441 100%); box-shadow: 0 0 8px rgba(255, 236, 170, 0.8); }
+html.natale .spotlight.active { box-shadow: 0 0 15px rgba(255, 255, 255, 0.9), 0 0 30px var(--nat-gold); }
+html.natale .beam-pink { background: linear-gradient(180deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 70, 85, 0.20) 40%, transparent 100%); }
+html.natale .beam-cyan { background: linear-gradient(180deg, rgba(255, 255, 255, 0.36) 0%, rgba(223, 245, 255, 0.22) 40%, transparent 100%); }
+html.natale .beam-purple { background: linear-gradient(180deg, rgba(255, 255, 255, 0.36) 0%, rgba(53, 200, 120, 0.20) 40%, transparent 100%); }
+html.natale .beam-gold { background: linear-gradient(180deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 215, 106, 0.24) 40%, transparent 100%); }
+
+/* ============================================================================
+   TITOLI E TESTI: rosso con bordo bianco per i titoli, alone blu notte per i testi
+   ============================================================================ */
+html.natale #start-box h1,
+html.natale #game-header h1,
+html.natale #game-ui-small h2,
+html.natale #tutorial-title {
+    color: #ff3345;
+    text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff, 0 -1.5px 0 #fff, 0 1.5px 0 #fff, -1.5px 0 0 #fff, 1.5px 0 0 #fff, 0 4px 8px rgba(4, 16, 50, 0.7);
+}
+/* il cappello di Babbo Natale sulla prima lettera del titolo (la lettera è avvolta da natale.js) */
+html.natale .nat-cap { position: relative; display: inline-block; }
+html.natale .nat-cap::before {
+    content: ''; position: absolute; left: -0.36em; top: -0.33em; width: 0.98em; height: 0.74em; pointer-events: none;
+    background: url('natale/cappello.svg') no-repeat center / contain; transform: rotate(-16deg);
+}
+html.natale #game-header .nat-cap::before { top: -0.27em; }
+/* «Edizione di Natale» sotto il titolo */
+html.natale #start-box h1::after,
+html.natale #game-header h1::after {
+    content: '\2726  Edizione di Natale  \2726';
+    display: block; margin-top: 5px;
+    font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-weight: bold;
+    font-size: 0.5em; letter-spacing: 1px; text-transform: none; white-space: nowrap;
+    color: var(--nat-gold); text-shadow: var(--nat-halo);
+}
+/* nel menu la riga in più si mostra solo quando la colonna ci sta tutta nello schermo (lo decide natale.js) */
+html.natale:not(.nat-roomy) #game-header h1::after { display: none; }
+html.natale #level-display, html.natale #level-display-game,
+html.natale #demo-level-info, html.natale #interlude-level { text-shadow: var(--nat-halo); }
+html.natale #music-info, html.natale #status-text, html.natale #player-info,
+html.natale #tut-page, html.natale #intro-hint, html.natale #interlude-hint { color: var(--nat-ice); text-shadow: var(--nat-halo); }
+html.natale #credits, html.natale #start-credits { color: var(--nat-gold); text-shadow: var(--nat-halo); }
+html.natale #credits small, html.natale #start-credits small { color: var(--nat-ice); }
+html.natale #credits { background: rgba(9, 36, 88, 0.86); box-shadow: 0 0 0 5px rgba(9, 36, 88, 0.86); border-radius: 10px; }
+
+/* ============================================================================
+   BOTTONI: rosso caramella con bordo bianco, verde abete, oro
+   ============================================================================ */
+/* REGOLA DEL TEMA: il tema non sposta l'interfaccia. I bordi bianchi sono anelli disegnati DENTRO il
+   bottone (box-shadow inset) e le targhette dietro i testi sono ombre senza spessore: pista, tessere,
+   bottoni e testi restano dov'erano nella V41. Uniche eccezioni volute: la riga «Edizione di Natale»
+   sotto il titolo (schermo d'ingresso sempre; menu solo se la colonna ci sta tutta nello schermo). */
+html.natale button {
+    background: linear-gradient(180deg, #ee3b4a 0%, #c9162a 100%);
+    box-shadow: inset 0 0 0 2px #fff, 0 3px 0 var(--nat-red-d), 0 7px 14px rgba(4, 16, 50, 0.4);
+}
+html.natale button:hover, html.natale button:active { box-shadow: inset 0 0 0 2px #fff, 0 3px 0 var(--nat-red-d), 0 0 24px rgba(255, 215, 106, 0.9); }
+html.natale button:disabled { background: #7c8aa6; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6); }
+html.natale #btn-start {
+    background: linear-gradient(180deg, #ee3b4a 0%, #c9162a 100%);
+    animation: natStartPulse 1.6s ease-in-out infinite;
+}
+@keyframes natStartPulse {
+    0%, 100% { box-shadow: inset 0 0 0 2px #fff, 0 3px 0 var(--nat-red-d), 0 0 18px rgba(255, 215, 106, 0.55); }
+    50% { box-shadow: inset 0 0 0 2px #fff, 0 3px 0 var(--nat-red-d), 0 0 38px rgba(255, 215, 106, 1); }
+}
+html.natale #btn-play { border-color: #fff; }
+html.natale #btn-tutorial {
+    background: linear-gradient(180deg, #33a862 0%, #1f7d46 100%); color: #fff; border-color: #fff;
+    box-shadow: 0 3px 0 #125a31, 0 7px 14px rgba(4, 16, 50, 0.4);
+}
+html.natale #btn-tutorial:hover { background: linear-gradient(180deg, #3cbb6f 0%, #23894d 100%); }
+html.natale #btn-rules, html.natale #btn-look {
+    background: rgba(9, 36, 88, 0.86); color: var(--nat-gold); border-color: var(--nat-gold);
+    box-shadow: 0 5px 12px rgba(4, 16, 50, 0.35);
+}
+html.natale #intro-ok { background: linear-gradient(135deg, #ffd76a, #ffb300); box-shadow: inset 0 0 0 2px #fff, 0 3px 0 #b97f10, 0 0 18px rgba(255, 215, 106, 0.55); }
+html.natale #intro-ok:disabled { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7); }
+html.natale #intro-back { background: rgba(9, 36, 88, 0.86); color: var(--nat-ice); border-color: rgba(223, 245, 255, 0.8); box-shadow: none; }
+html.natale .tut-arrow { background: rgba(9, 36, 88, 0.86); border-color: var(--nat-gold); color: var(--nat-gold); box-shadow: 0 5px 12px rgba(4, 16, 50, 0.35); }
+html.natale .tut-arrow:hover { background: rgba(20, 60, 130, 0.95); }
+html.natale #tut-close { background: linear-gradient(180deg, #ee3b4a 0%, #c9162a 100%); }
+html.natale #btn-review, html.natale #btn-review-back {
+    background: #ffffff; color: var(--nat-ink); border-color: var(--nat-green-l);
+    box-shadow: 0 3px 0 #125a31, 0 0 16px rgba(255, 255, 255, 0.55);
+}
+html.natale #btn-next-level { background: linear-gradient(180deg, #33a862 0%, #1f7d46 100%); box-shadow: inset 0 0 0 2px #fff, 0 3px 0 #125a31, 0 7px 14px rgba(4, 16, 50, 0.4); }
+html.natale #btn-retry-demo { background: linear-gradient(180deg, #ffd76a 0%, #e0a01e 100%); color: #3a2300; box-shadow: inset 0 0 0 2px #fff, 0 3px 0 #a56f0c, 0 7px 14px rgba(4, 16, 50, 0.4); }
+html.natale #btn-restart { background: linear-gradient(180deg, #4aa8ee 0%, #1f6fc2 100%); box-shadow: inset 0 0 0 2px #fff, 0 3px 0 #134f8f, 0 7px 14px rgba(4, 16, 50, 0.4); }
+html.natale #btn-comparison-replay { background: linear-gradient(180deg, #4aa8ee 0%, #1f6fc2 100%); border-color: #fff; box-shadow: 0 3px 0 #134f8f, 0 7px 14px rgba(4, 16, 50, 0.4); }
+html.natale #btn-comparison-replay:hover { background: linear-gradient(180deg, #5ab4f5 0%, #2a7bd0 100%); box-shadow: 0 3px 0 #134f8f, 0 0 24px rgba(255, 215, 106, 0.9); }
+html.natale #btn-admin-skip, html.natale #admin-panel button { background: #ffd700; box-shadow: 0 0 14px rgba(255, 215, 0, 0.6); }
+
+/* ============================================================================
+   SCHERMO D'INGRESSO
+   ============================================================================ */
+html.natale #start-screen { background: transparent; }
+html.natale #start-box {
+    position: relative;
+    background: linear-gradient(180deg, rgba(16, 58, 128, 0.90), rgba(9, 34, 84, 0.93));
+    border: 3px solid var(--nat-gold); border-radius: 24px;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9), 0 14px 40px rgba(4, 16, 50, 0.55), 0 0 44px rgba(255, 215, 106, 0.35);
+    padding: 42px 26px 26px;
+}
+/* neve posata sul bordo dei pannelli, agrifoglio in un angolo */
+html.natale #start-box::before, html.natale #intro-box::before, html.natale #result::before, html.natale #interlude-box::before {
+    content: ''; position: absolute; left: 14px; right: 14px; top: -11px; height: 24px; pointer-events: none;
+    background: url('natale/neve-bordo.svg') repeat-x center top / 104px 100%;
+}
+html.natale #intro-box::before, html.natale #interlude-box::before { left: -2px; right: -2px; top: -29px; }
+html.natale #start-box::after, html.natale #result::after {
+    content: ''; position: absolute; left: -20px; top: -26px; width: 70px; height: 50px; pointer-events: none;
+    background: url('natale/agrifoglio.svg') no-repeat center / contain; transform: rotate(-16deg);
+}
+
+/* ============================================================================
+   INTRODUZIONE (pagine delle regole e dello username) e INTERMEZZO
+   ============================================================================ */
+html.natale #intro { background: transparent; }
+html.natale #intro-box, html.natale #interlude-box {
+    position: relative;
+    background: var(--nat-glass); border-radius: 8px;
+    box-shadow: 0 0 0 16px var(--nat-glass), 0 0 0 18px rgba(255, 255, 255, 0.85), 0 14px 34px 18px rgba(4, 16, 50, 0.45);
+}
+html.natale #intro-icon { background: rgba(255, 215, 106, 0.12); }
+html.natale #intro-icon.warn { color: #ff7482; border-color: #ff4354; }
+html.natale #intro-text em { color: #9fe3ff; }
+html.natale #intro-dots span { background: rgba(255, 255, 255, 0.35); }
+html.natale #interlude { background: transparent; }
+html.natale #interlude-bar { background: linear-gradient(90deg, var(--nat-gold), #ff4354); }
+
+/* ============================================================================
+   MENU
+   ============================================================================ */
+html.natale #player-name { background: rgba(9, 36, 88, 0.88); border-color: #fff; }
+html.natale #player-name:focus { border-color: var(--nat-gold); box-shadow: 0 0 12px rgba(255, 215, 106, 0.6); }
+html.natale #admin-panel { background: rgba(9, 36, 88, 0.78); }
+
+/* ============================================================================
+   TUTORIAL
+   ============================================================================ */
+html.natale #tutorial-text { background: var(--nat-glass); border-radius: 6px; color: #f3f8ff;
+    box-shadow: 0 0 0 9px var(--nat-glass), 0 0 0 10.5px rgba(255, 255, 255, 0.7); }
+html.natale #tutorial-text b { color: var(--nat-gold); }
+
+/* ============================================================================
+   LA SCENA DEI BALLERINI: pista, tessere, sequenza modello
+   ============================================================================ */
+html.natale #demo-overlay::before { background: transparent; }
+html.natale #demo-overlay h2 { color: #fff; text-shadow: var(--nat-halo), 0 0 14px rgba(159, 227, 255, 0.8); }
+html.natale #demo-timer { text-shadow: 0 2px 0 var(--nat-red-d), 0 0 3px #06183f, 0 0 22px rgba(255, 220, 120, 0.9); }
+html.natale #demo-progress { background: rgba(255, 255, 255, 0.4); box-shadow: 0 0 0 1px rgba(9, 36, 88, 0.5); }
+html.natale #bar { background: linear-gradient(90deg, #ff4354, var(--nat-gold)); }
+html.natale #dance-floor {
+    background: rgba(9, 36, 88, 0.6);
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.92), 0 0 28px rgba(255, 215, 106, 0.5);
+}
+/* tessera: lastricato spazzato al centro, neve negli angoli, un alberello e due regali lontano dai ballerini */
+html.natale .tile {
+    border-color: #fff3c4;
+    background-image:
+        url('natale/angolo-abete.svg'),
+        url('natale/angolo-doni.svg'),
+        radial-gradient(ellipse farthest-corner at 50% 50%, rgba(255, 255, 255, 0) 66%, rgba(236, 246, 255, 0.42) 87%, rgba(255, 255, 255, 0.85) 100%),
+        linear-gradient(rgba(10, 30, 80, 0.04), rgba(8, 24, 70, 0.10)),
+        url('tile-antico.jpg');
+    background-size: 17% auto, 17% auto, cover, cover, cover;
+    background-position: left bottom, right bottom, center, center, center;
+    background-repeat: no-repeat;
+    box-shadow: inset 0 0 26px rgba(8, 30, 78, 0.35), inset 0 0 18px rgba(255, 255, 255, 0.10);
+}
+/* neve posata sul bordo alto della tessera (sotto i ballerini: passano davanti) */
+html.natale .tile::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 0; height: clamp(7px, 3.4%, 13px); z-index: 1; pointer-events: none;
+    background: url('natale/neve-bordo.svg') repeat-x left top / auto 100%;
+}
+html.natale .tile:active { border-color: var(--nat-gold); box-shadow: 0 0 20px var(--nat-gold); }
+html.natale .tile.selected-correct { border-color: #00ff00; box-shadow: 0 0 30px #00ff00; }
+html.natale .tile.selected-wrong { border-color: #ff0000; box-shadow: 0 0 30px #ff0000; }
+html.natale .tile.disco-active { animation: natDiscoTile 2s ease-in-out infinite; }
+@keyframes natDiscoTile {
+    0%, 100% { box-shadow: inset 0 0 22px rgba(255, 67, 84, 0.28); border-color: #ff6b78; }
+    33% { box-shadow: inset 0 0 26px rgba(53, 200, 120, 0.32); border-color: #58d893; }
+    66% { box-shadow: inset 0 0 26px rgba(255, 215, 106, 0.36); border-color: var(--nat-gold); }
+}
+/* «CLICCA…»: stesso battito, ma oro su targhetta blu notte (sulla neve il bagliore giallo non si leggeva) */
+html.natale #game-status { border-radius: 8px; background: rgba(9, 36, 88, 0.9); box-shadow: 0 0 0 3px rgba(9, 36, 88, 0.9), 12px 0 0 3px rgba(9, 36, 88, 0.9), -12px 0 0 3px rgba(9, 36, 88, 0.9); animation-name: natStatus; text-shadow: 0 1px 2px #06183f; }
+html.natale #game-status:empty { background: none; box-shadow: none; }
+@keyframes natStatus { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.78; transform: scale(1.05); } }
+html.natale #countdown, html.natale #go-message {
+    text-shadow: 0 4px 0 var(--nat-red-d), 0 0 4px #06183f, 0 0 34px rgba(255, 220, 120, 0.95);
+}
+html.natale #ecco-message {
+    color: #ff3345;
+    text-shadow: -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff, 2px 2px 0 #fff, 0 0 30px rgba(255, 67, 84, 0.9);
+}
+
+/* ============================================================================
+   RISULTATO, CONFRONTO DELL'ERRORE
+   ============================================================================ */
+html.natale #result { background: linear-gradient(180deg, rgba(16, 58, 128, 0.97), rgba(9, 34, 84, 0.98)); }
+html.natale #result p { color: #e6f1ff; }
+html.natale #result p.score-gained, html.natale #result p.level-info { color: var(--nat-gold); }
+html.natale #result.complete #result-content::after {
+    content: '\1F384  Buon Natale!  \1F384'; display: block; margin: 2px 0 10px;
+    font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-weight: bold; font-size: 1.15rem; color: var(--nat-gold);
+}
+html.natale #comparison-overlay { background: rgba(8, 30, 78, 0.55); }
+html.natale #comparison-overlay h2 { color: #fff; text-shadow: var(--nat-halo); }
+html.natale .comparison-side h3 { text-shadow: var(--nat-halo); }
+html.natale .comparison-label { text-shadow: var(--nat-halo); }
+html.natale #divergence-notice { background: rgba(9, 30, 74, 0.97); }
+
+/* ============================================================================
+   Chi chiede meno movimento: niente lampeggi né dondolii (la neve è ferma: vedi natale.js)
+   ============================================================================ */
+@media (prefers-reduced-motion: reduce) {
+    .nat-tw, .nat-glow-a, .nat-glow-b, .nat-santa, .nat-snowman, .nat-garland .ga, .nat-garland .gb,
+    .nat-pend, .nat-char, .nat-spark, html.natale #btn-start { animation: none; }
+    .nat-spark { opacity: 0.8; }
+}

@@ -2521,7 +2521,8 @@ class PizzicaGame {
             this.adminSkipping = false;
             this.score = (this.score || 0) + gained; this.levelErrors = 0;
             this.updateScoreDisplay();
-            const gainedTxt = `<p class="score-gained">+${fmtScore(gained)} punti · Score: ${fmtScore(this.score)}</p>`;
+            // V42: «+1 punto» al singolare quando il guadagno e' esattamente 1
+            const gainedTxt = `<p class="score-gained">+${fmtScore(gained)} ${gained === 1 ? 'punto' : 'punti'} · Score: ${fmtScore(this.score)}</p>`;
             // V22: progresso salvato in DB
             this.saveProgress(this.currentLevel >= CONFIG.MAX_LEVEL ? 1 : this.currentLevel + 1, this.currentLevel >= CONFIG.MAX_LEVEL);
             if (this.currentLevel >= CONFIG.MAX_LEVEL) {

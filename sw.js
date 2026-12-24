@@ -2,14 +2,22 @@
    Strategie: network-first pour les fichiers du jeu (toujours a jour),
    fallback cache si hors ligne. Les gros medias passent en cache-first. */
 
-const CACHE_NAME = 'pizzica-v46-1';
+const CACHE_NAME = 'pizzica-v47-1';
 
 const CORE_ASSETS = [
     './',
     'index.html',
-    'style.css?v=4000',
-    'looks.js?v=4000',
-    'game.js?v=4000',
+    'style.css?v=4200',
+    'looks.js?v=4200',
+    'game.js?v=4200',
+    // V42: Edizione di Natale (foglio, programma e disegni del tema)
+    'natale.css?v=4200', 'natale.js?v=4200',
+    'natale/abete.svg', 'natale/abete-luci-a.svg', 'natale/abete-luci-b.svg', 'natale/babbo.svg', 'natale/babbo-sbircia.svg',
+    'natale/pupazzo.svg', 'natale/ghirlanda.svg', 'natale/ghirlanda-a.svg', 'natale/ghirlanda-b.svg',
+    'natale/pallina-rossa.svg', 'natale/pallina-oro.svg', 'natale/pallina-verde.svg', 'natale/stella-appesa.svg',
+    'natale/stellina.svg', 'natale/stellina-semplice.svg', 'natale/fiocchetto.svg', 'natale/fiocco.svg', 'natale/scintilla.svg',
+    'natale/cappello.svg', 'natale/agrifoglio.svg', 'natale/neve-bordo.svg', 'natale/colline.svg', 'natale/terreno.svg',
+    'natale/borgo.svg', 'natale/angolo-abete.svg', 'natale/angolo-doni.svg',
     'manifest.webmanifest',
     // V24: i passi della matrice di base (e le loro varianti) al tempo del livello 1, piu' il whirl
     'm16c@96.webp', 'm22c@96.webp', 'm21c@96.webp', 'm24c@96.webp', 'm23c@96.webp',
